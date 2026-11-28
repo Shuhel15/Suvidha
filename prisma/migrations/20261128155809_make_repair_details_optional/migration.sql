@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "RepairJob" ALTER COLUMN "itemName" DROP NOT NULL,
+ALTER COLUMN "issue" DROP NOT NULL;

@@ -180,8 +180,8 @@ model RepairJob {
   id        String @id @default(cuid())
   jobNumber Int
 
-  itemName String
-  issue    String
+  itemName String?
+  issue    String?
 
   status RepairJobStatus @default(RECEIVED)
 

@@ -176,10 +176,13 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
                       <Clock3 size={14} className="text-[#B11226]" />
                       {service.duration} minutes
                     </div>
-                    {business.category === "SALON" && (
+                    {(business.category === "SALON" ||
+                      business.category === "REPAIR") && (
                       <BookServiceButton
                         businessId={business.id}
                         serviceId={service.id}
+                        serviceName={service.name}
+                        businessCategory={business.category}
                       />
                     )}
                   </article>

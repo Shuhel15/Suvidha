@@ -51,6 +51,45 @@ type QueueResponse = {
   pastTokens: QueueToken[];
 };
 
+type RepairJob = {
+  id: string;
+  jobNumber: number;
+  status:
+    | "RECEIVED"
+    | "DIAGNOSING"
+    | "IN_REPAIR"
+    | "READY_FOR_PICKUP"
+    | "COLLECTED"
+    | "CANCELLED";
+  createdAt: string;
+  itemName: string | null;
+  issue: string | null;
+  business: {
+    id: string;
+    name: string;
+    phone: string;
+    locations: {
+      addressLine: string;
+      area: string | null;
+      city: string;
+      state: string;
+      postalCode: string;
+    }[];
+  };
+  service: {
+    id: string;
+    name: string;
+  } | null;
+};
+
+const repairStatusSteps = [
+  { status: "RECEIVED", label: "Received" },
+  { status: "DIAGNOSING", label: "Diagnosing" },
+  { status: "IN_REPAIR", label: "In Repair" },
+  { status: "READY_FOR_PICKUP", label: "Ready for Pickup" },
+  { status: "COLLECTED", label: "Collected" },
+];
+
 const categories = [
   { id: "ALL", label: "All Bookings", icon: CalendarCheck },
   { id: "SALON", label: "Salon", icon: Scissors },
@@ -77,6 +116,9 @@ export default function CustomerDashboardComp() {
   );
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [repairJobs, setRepairJobs] = useState<RepairJob[]>([]);
+  const [repairLoading, setRepairLoading] = useState(true);
+  const [repairError, setRepairError] = useState("");
 
   const { data: session } = useSession();
 
@@ -135,16 +177,49 @@ export default function CustomerDashboardComp() {
 
     // Initial API call
     loadBookings(true);
+    loadRepairJobs(true);
 
     // Refresh every 5 seconds
     const intervalId = window.setInterval(() => {
       loadBookings();
+      loadRepairJobs();
     }, 5000);
 
     return () => {
       ignore = true;
       window.clearInterval(intervalId);
     };
+
+    async function loadRepairJobs(initialLoad = false) {
+      try {
+        const response = await fetch("/api/customer/repairs", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to fetch repair jobs.");
+        }
+
+        if (!ignore) {
+          setRepairJobs(result.data.repairJobs);
+          setRepairError("");
+        }
+      } catch (error) {
+        if (!ignore) {
+          setRepairError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load repair jobs.",
+          );
+        }
+      } finally {
+        if (!ignore && initialLoad) {
+          setRepairLoading(false);
+        }
+      }
+    }
   }, []);
 
   const allBookings = [...activeTokens, ...pastTokens];
@@ -155,6 +230,20 @@ export default function CustomerDashboardComp() {
       : allBookings.filter(
           (booking) => booking.session.business.category === selectedCategory,
         );
+
+  const filteredRepairJobs =
+    selectedCategory === "ALL" || selectedCategory === "REPAIR"
+      ? repairJobs
+      : [];
+
+  function getRepairProgress(status: RepairJob["status"]) {
+    if (status === "CANCELLED") return -1;
+
+    return repairStatusSteps.findIndex((step) => step.status === status);
+  }
+
+  const totalFilteredBookings =
+    filteredBookings.length + filteredRepairJobs.length;
 
   const handleCancelBooking = async () => {
     if (!selectedBooking || cancelling) return;
@@ -205,7 +294,6 @@ export default function CustomerDashboardComp() {
   return (
     <>
       <section className="relative isolate min-h-screen mt-25 ">
-
         <div className="mx-auto max-w-7xl space-y-10">
           <header className="relative overflow-hidden rounded-4xl border border-[#B11226]/10 bg-white/85 p-6 shadow-[0_20px_55px_rgba(84,46,16,0.08)] sm:p-9">
             <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full border-30 border-white/35" />
@@ -256,11 +344,17 @@ export default function CustomerDashboardComp() {
                 const isSelected = selectedCategory === category.id;
                 const count =
                   category.id === "ALL"
-                    ? allBookings.length
-                    : allBookings.filter(
-                        (booking) =>
-                          booking.session.business.category === category.id,
-                      ).length;
+                    ? allBookings.length + repairJobs.length
+                    : category.id === "REPAIR"
+                      ? repairJobs.length +
+                        allBookings.filter(
+                          (booking) =>
+                            booking.session.business.category === "REPAIR",
+                        ).length
+                      : allBookings.filter(
+                          (booking) =>
+                            booking.session.business.category === category.id,
+                        ).length;
 
                 return (
                   <button
@@ -317,23 +411,18 @@ export default function CustomerDashboardComp() {
                     }
                   </h2>
                   <p className="mt-1 text-sm text-black/45">
-                    {filteredBookings.length === 1
+                    {totalFilteredBookings === 1
                       ? "1 booking"
-                      : `${filteredBookings.length} bookings`}
+                      : `${totalFilteredBookings} bookings`}
                   </p>
                 </div>
-                {!bookingsLoading && !bookingError && (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-semibold text-emerald-800">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-50" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-                    </span>
-                    Updates every 5 seconds
-                  </span>
-                )}
               </div>
 
-              {bookingsLoading ? (
+              {bookingsLoading ||
+              (repairLoading &&
+                filteredBookings.length === 0 &&
+                (selectedCategory === "ALL" ||
+                  selectedCategory === "REPAIR")) ? (
                 <div
                   className="mt-5 grid gap-4 md:grid-cols-2"
                   aria-label="Loading bookings"
@@ -354,7 +443,17 @@ export default function CustomerDashboardComp() {
                 >
                   {bookingError}
                 </div>
-              ) : filteredBookings.length === 0 ? (
+              ) : totalFilteredBookings === 0 &&
+                repairError &&
+                (selectedCategory === "ALL" ||
+                  selectedCategory === "REPAIR") ? (
+                <div
+                  role="alert"
+                  className="mt-5 rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700"
+                >
+                  {repairError}
+                </div>
+              ) : totalFilteredBookings === 0 ? (
                 <div className="mt-5 rounded-3xl border-2 border-dashed border-[#B11226]/20 bg-white/85 px-6 py-12 text-center shadow-sm">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                     <CalendarCheck size={26} />
@@ -368,6 +467,16 @@ export default function CustomerDashboardComp() {
                 </div>
               ) : (
                 <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {repairError &&
+                    (selectedCategory === "ALL" ||
+                      selectedCategory === "REPAIR") && (
+                      <div
+                        role="alert"
+                        className="rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700 lg:col-span-2"
+                      >
+                        {repairError}
+                      </div>
+                    )}
                   {filteredBookings.map((booking) => (
                     <div
                       key={booking.id}
@@ -437,7 +546,10 @@ export default function CustomerDashboardComp() {
 
                       <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-xs text-gray-600">
                         <p className="flex min-w-0 items-center gap-2">
-                          <Clock3 size={15} className="shrink-0 text-[#B11226]" />
+                          <Clock3
+                            size={15}
+                            className="shrink-0 text-[#B11226]"
+                          />
                           <span className="truncate">
                             {booking.service.duration} min
                           </span>
@@ -454,13 +566,17 @@ export default function CustomerDashboardComp() {
                           </span>
                         </p>
                         <p className="col-span-2 flex min-w-0 items-center gap-2">
-                          <MapPin size={15} className="shrink-0 text-[#B11226]" />
+                          <MapPin
+                            size={15}
+                            className="shrink-0 text-[#B11226]"
+                          />
                           <span className="truncate">
                             {booking.session.business.locations[0]?.area
                               ? `${booking.session.business.locations[0].area}, `
                               : ""}
                             {booking.session.business.locations[0]?.city ||
-                              booking.session.business.locations[0]?.addressLine}
+                              booking.session.business.locations[0]
+                                ?.addressLine}
                           </span>
                         </p>
                       </div>
@@ -472,6 +588,140 @@ export default function CustomerDashboardComp() {
                             size={14}
                             className="transition-transform group-hover:translate-x-1"
                           />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Repair Booking Cards */}
+                  {filteredRepairJobs.map((job) => (
+                    <div
+                      key={job.id}
+                      className="rounded-2xl border border-black/[0.07] bg-white/90 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="inline-flex rounded-full bg-[#F5EBD0]/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#8f0e1e]">
+                            REPAIR
+                          </span>
+
+                          <h3 className="mt-2 truncate text-lg font-black text-[#3d2824]">
+                            {job.business.name}
+                          </h3>
+
+                          <p className="mt-0.5 text-sm text-gray-500">
+                            {job.service?.name || "Repair Service"}
+                          </p>
+                        </div>
+
+                        <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold text-amber-800">
+                          {job.status.replaceAll("_", " ")}
+                        </span>
+                      </div>
+
+                      <div className="mt-5 flex items-center justify-between rounded-xl bg-[#F5EBD0]/45 px-4 py-3">
+                        <span className="text-xs font-semibold text-black/50">
+                          Repair Job Number
+                        </span>
+
+                        <span className="font-black tabular-nums text-[#B11226]">
+                          #{job.jobNumber}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-gray-600">
+                        <p className="flex items-center gap-2">
+                          <CalendarDays size={15} className="text-[#B11226]" />
+                          {new Date(job.createdAt).toLocaleDateString("en-IN")}
+                        </p>
+
+                        <p className="flex items-center gap-2">
+                          <Wrench size={15} className="text-[#B11226]" />
+                          Repair Service
+                        </p>
+
+                        <p className="col-span-2 flex items-center gap-2">
+                          <MapPin
+                            size={15}
+                            className="shrink-0 text-[#B11226]"
+                          />
+                          <span className="truncate">
+                            {job.business.locations[0]?.area
+                              ? `${job.business.locations[0].area}, `
+                              : ""}
+                            {job.business.locations[0]?.city ||
+                              job.business.locations[0]?.addressLine}
+                          </span>
+                        </p>
+                      </div>
+
+                      {/* Repair Progress */}
+                      {job.status === "CANCELLED" ? (
+                        <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">
+                          This repair job has been cancelled.
+                        </div>
+                      ) : (
+                        <div className="mt-5 border-t border-black/6 pt-4">
+                          <p className="mb-4 text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                            Repair Progress
+                          </p>
+
+                          <div className="relative space-y-4">
+                            {repairStatusSteps.map((step, index) => {
+                              const currentProgress = getRepairProgress(
+                                job.status,
+                              );
+                              const isCompleted = index < currentProgress;
+                              const isCurrent = index === currentProgress;
+                              const isLast =
+                                index === repairStatusSteps.length - 1;
+
+                              return (
+                                <div
+                                  key={step.status}
+                                  className="relative flex items-center gap-3"
+                                >
+                                  {!isLast && (
+                                    <div
+                                      className={`absolute left-2.75 top-6 h-7 w-0.5 ${
+                                        isCompleted
+                                          ? "bg-[#B11226]"
+                                          : "bg-gray-200"
+                                      }`}
+                                    />
+                                  )}
+
+                                  <div
+                                    className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                                      isCompleted || isCurrent
+                                        ? "bg-[#B11226] text-white"
+                                        : "border border-gray-300 bg-white text-gray-400"
+                                    }`}
+                                  >
+                                    {isCompleted ? "✓" : index + 1}
+                                  </div>
+
+                                  <span
+                                    className={`text-sm ${
+                                      isCurrent
+                                        ? "font-extrabold text-[#B11226]"
+                                        : isCompleted
+                                          ? "font-semibold text-gray-700"
+                                          : "text-gray-400"
+                                    }`}
+                                  >
+                                    {step.label}
+                                  </span>
+
+                                  {isCurrent && (
+                                    <span className="ml-auto text-[10px] font-bold uppercase text-[#B11226]">
+                                      Current
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>

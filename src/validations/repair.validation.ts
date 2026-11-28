@@ -3,22 +3,20 @@ import { z } from "zod";
 export const createRepairJobSchema = z.object({
   businessId: z.string().min(1, "Business ID is required"),
 
-  serviceId: z.string().optional(),
+  serviceId: z.string().min(1, "Service ID is required"),
 
-  itemName: z
-    .string()
-    .trim()
-    .min(2, "Item name must be at least 2 characters")
-    .max(100),
+});
 
-  issue: z
-    .string()
-    .trim()
-    .min(5, "Please describe the issue")
-    .max(1000),
+export const updateRepairJobSchema = z.object({
+  jobId: z.string().min(1, "Job ID is required"),
 
-  estimatedCost: z
-    .number()
-    .positive("Estimated cost must be positive")
-    .optional(),
+  status: z.enum([
+    "DIAGNOSING",
+    "IN_REPAIR",
+    "READY_FOR_PICKUP",
+    "COLLECTED",
+    "CANCELLED",
+  ]),
+
+  finalCost: z.number().positive().optional(),
 });

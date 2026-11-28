@@ -1,8 +1,8 @@
-
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createRepairJobSchema } from "@/validations/repair.validation";
+
 
 export async function POST(request: Request) {
   try {
@@ -24,8 +24,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { businessId, serviceId, itemName, issue, estimatedCost } =
-      validation.data;
+    const { businessId, serviceId } = validation.data;
 
     // Verify repair business
     const business = await prisma.business.findFirst({
@@ -40,33 +39,34 @@ export async function POST(request: Request) {
 
     if (!business) {
       return NextResponse.json(
-        { success: false, message: "Repair business not found." },
+        {
+          success: false,
+          message: "Repair business not found.",
+        },
         { status: 404 },
       );
     }
 
-    // Verify service if provided
-    if (serviceId) {
-      const service = await prisma.service.findFirst({
-        where: {
-          id: serviceId,
-          businessId,
-          isActive: true,
-        },
-        select: {
-          id: true,
-        },
-      });
+    // Verify selected service
+    const service = await prisma.service.findFirst({
+      where: {
+        id: serviceId,
+        businessId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+      },
+    });
 
-      if (!service) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Service not found or unavailable.",
-          },
-          { status: 404 },
-        );
-      }
+    if (!service) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Service not found or unavailable.",
+        },
+        { status: 404 },
+      );
     }
 
     // Generate job number and create job atomically
@@ -92,9 +92,6 @@ export async function POST(request: Request) {
       return tx.repairJob.create({
         data: {
           jobNumber: counter.lastJobNumber,
-          itemName,
-          issue,
-          estimatedCost,
           customerId: session.user.id,
           businessId,
           serviceId,
@@ -102,11 +99,14 @@ export async function POST(request: Request) {
         select: {
           id: true,
           jobNumber: true,
-          itemName: true,
-          issue: true,
           status: true,
-          estimatedCost: true,
           createdAt: true,
+          service: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -131,3 +131,67 @@ export async function POST(request: Request) {
     );
   }
 }
+
+
+
+export async function GET() {
+  try {
+    // 1. Verify customer authentication
+    const { session, response } = await requireRole("CUSTOMER");
+
+    if (response) return response;
+
+    // 2. Fetch only logged-in customer's repair jobs
+    const repairJobs = await prisma.repairJob.findMany({
+      where: {
+        customerId: session.user.id,
+      },
+      include: {
+        business: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            locations: {
+              take: 1,
+              select: {
+                addressLine: true,
+                area: true,
+                city: true,
+                state: true,
+                postalCode: true,
+              },
+            },
+          },
+        },
+        service: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        repairJobs,
+      },
+    });
+  } catch (error) {
+    console.error("Customer repair GET API error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Something went wrong.",
+      },
+      { status: 500 },
+    );
+  }
+}
+
