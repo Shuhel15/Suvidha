@@ -105,6 +105,15 @@ const statusStyles: Record<QueueToken["status"], string> = {
   SKIPPED: "border-stone-200 bg-stone-100 text-stone-700",
 };
 
+const repairCardStatusStyles: Record<RepairJob["status"], string> = {
+  RECEIVED: "border-amber-200 bg-amber-50 text-amber-800",
+  DIAGNOSING: "border-sky-200 bg-sky-50 text-sky-800",
+  IN_REPAIR: "border-[#B11226]/20 bg-[#B11226]/10 text-[#8f0e1e]",
+  READY_FOR_PICKUP: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  COLLECTED: "border-stone-200 bg-stone-100 text-stone-700",
+  CANCELLED: "border-rose-200 bg-rose-50 text-rose-800",
+};
+
 export default function CustomerDashboardComp() {
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [activeTokens, setActiveTokens] = useState<QueueToken[]>([]);
@@ -507,27 +516,38 @@ export default function CustomerDashboardComp() {
                           ? `View queue details for ${booking.session.business.name}`
                           : undefined
                       }
-                      className={`group rounded-2xl border border-black/[0.07] bg-white/90 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${
+                      className={`group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${
                         booking.session.business.category === "SALON"
                           ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
                           : ""
                       }`}
                     >
+                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full bg-[#F5EBD0]/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#8f0e1e]">
-                            {booking.session.business.category}
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                            {booking.session.business.category === "SALON" ? (
+                              <Scissors size={21} />
+                            ) : (
+                              <Stethoscope size={21} />
+                            )}
                           </span>
-                          <h3 className="mt-2 truncate text-lg font-black text-[#3d2824]">
-                            {booking.session.business.name}
-                          </h3>
-                          <p className="mt-0.5 text-sm text-gray-500">
-                            {booking.service.name}
-                          </p>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                              {booking.session.business.category} booking
+                            </p>
+                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                              {booking.session.business.name}
+                            </h3>
+                            <p className="mt-0.5 truncate text-sm text-gray-500">
+                              {booking.service.name}
+                            </p>
+                          </div>
                         </div>
 
                         <span
-                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${
+                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
                             statusStyles[booking.status]
                           }`}
                         >
@@ -535,37 +555,50 @@ export default function CustomerDashboardComp() {
                         </span>
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between rounded-xl bg-[#F5EBD0]/45 px-4 py-3">
-                        <span className="text-xs font-semibold text-black/50">
-                          Queue token
-                        </span>
-                        <span className="font-black tabular-nums text-[#B11226]">
+                      <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+                            Your queue token
+                          </p>
+                          <p className="mt-0.5 text-xs font-semibold text-black/55">
+                            Keep this number for your visit
+                          </p>
+                        </div>
+                        <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
                           #{booking.tokenNumber}
                         </span>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-xs text-gray-600">
-                        <p className="flex min-w-0 items-center gap-2">
-                          <Clock3
-                            size={15}
-                            className="shrink-0 text-[#B11226]"
-                          />
-                          <span className="truncate">
-                            {booking.service.duration} min
-                          </span>
-                        </p>
-                        <p className="flex min-w-0 items-center gap-2">
-                          <CalendarDays
-                            size={15}
-                            className="shrink-0 text-[#B11226]"
-                          />
-                          <span className="truncate">
+                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Duration
+                          </p>
+                          <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
+                            <Clock3
+                              size={14}
+                              className="shrink-0 text-[#B11226]"
+                            />
+                            <span className="truncate">
+                              {booking.service.duration} min
+                            </span>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Appointment
+                          </p>
+                          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                            <CalendarDays
+                              size={14}
+                              className="shrink-0 text-[#B11226]"
+                            />
                             {new Date(booking.session.date).toLocaleDateString(
                               "en-IN",
                             )}
-                          </span>
-                        </p>
-                        <p className="col-span-2 flex min-w-0 items-center gap-2">
+                          </p>
+                        </div>
+                        <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
                           <MapPin
                             size={15}
                             className="shrink-0 text-[#B11226]"
@@ -582,12 +615,15 @@ export default function CustomerDashboardComp() {
                       </div>
 
                       {booking.session.business.category === "SALON" && (
-                        <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-black/6 pt-3 text-xs font-bold text-[#B11226]">
-                          View live queue
-                          <ArrowRight
-                            size={14}
-                            className="transition-transform group-hover:translate-x-1"
-                          />
+                        <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-semibold text-black/50">
+                          <span>Check your place in the live queue</span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-1.5 font-bold text-[#B11226] transition-colors group-hover:bg-[#F5EBD0]">
+                            View queue
+                            <ArrowRight
+                              size={14}
+                              className="transition-transform group-hover:translate-x-1"
+                            />
+                          </span>
                         </div>
                       )}
                     </div>
@@ -597,50 +633,81 @@ export default function CustomerDashboardComp() {
                   {filteredRepairJobs.map((job) => (
                     <div
                       key={job.id}
-                      className="rounded-2xl border border-black/[0.07] bg-white/90 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)]"
+                      className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
                     >
+                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full bg-[#F5EBD0]/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#8f0e1e]">
-                            REPAIR
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                            <Wrench size={21} />
                           </span>
-
-                          <h3 className="mt-2 truncate text-lg font-black text-[#3d2824]">
-                            {job.business.name}
-                          </h3>
-
-                          <p className="mt-0.5 text-sm text-gray-500">
-                            {job.service?.name || "Repair Service"}
-                          </p>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                              Repair booking
+                            </p>
+                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                              {job.business.name}
+                            </h3>
+                            <p className="mt-0.5 truncate text-sm text-gray-500">
+                              {job.service?.name || "Repair Service"}
+                            </p>
+                          </div>
                         </div>
 
-                        <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold text-amber-800">
+                        <span
+                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                            repairCardStatusStyles[job.status]
+                          }`}
+                        >
                           {job.status.replaceAll("_", " ")}
                         </span>
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between rounded-xl bg-[#F5EBD0]/45 px-4 py-3">
-                        <span className="text-xs font-semibold text-black/50">
-                          Repair Job Number
-                        </span>
-
-                        <span className="font-black tabular-nums text-[#B11226]">
+                      <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+                            Repair job
+                          </p>
+                          <p className="mt-0.5 text-xs font-semibold text-black/55">
+                            Keep this number for reference
+                          </p>
+                        </div>
+                        <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
                           #{job.jobNumber}
                         </span>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-gray-600">
-                        <p className="flex items-center gap-2">
-                          <CalendarDays size={15} className="text-[#B11226]" />
-                          {new Date(job.createdAt).toLocaleDateString("en-IN")}
-                        </p>
-
-                        <p className="flex items-center gap-2">
-                          <Wrench size={15} className="text-[#B11226]" />
-                          Repair Service
-                        </p>
-
-                        <p className="col-span-2 flex items-center gap-2">
+                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Item
+                          </p>
+                          <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
+                            <Wrench
+                              size={14}
+                              className="shrink-0 text-[#B11226]"
+                            />
+                            <span className="truncate">
+                              {job.itemName || job.service?.name || "Repair item"}
+                            </span>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Booked
+                          </p>
+                          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                            <CalendarDays
+                              size={14}
+                              className="shrink-0 text-[#B11226]"
+                            />
+                            {new Date(job.createdAt).toLocaleDateString(
+                              "en-IN",
+                            )}
+                          </p>
+                        </div>
+                        <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
                           <MapPin
                             size={15}
                             className="shrink-0 text-[#B11226]"
@@ -655,16 +722,34 @@ export default function CustomerDashboardComp() {
                         </p>
                       </div>
 
+                      {job.issue && (
+                        <div className="mt-3 rounded-xl border border-black/5 bg-white px-3.5 py-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Reported issue
+                          </p>
+                          <p className="mt-1 line-clamp-2 text-sm leading-5 text-gray-700">
+                            {job.issue}
+                          </p>
+                        </div>
+                      )}
+
                       {/* Repair Progress */}
                       {job.status === "CANCELLED" ? (
-                        <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">
+                        <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-semibold text-rose-800">
+                          <X size={16} className="shrink-0" />
                           This repair job has been cancelled.
                         </div>
                       ) : (
-                        <div className="mt-5 border-t border-black/6 pt-4">
-                          <p className="mb-4 text-xs font-extrabold uppercase tracking-wider text-gray-500">
-                            Repair Progress
-                          </p>
+                        <div className="mt-5 rounded-2xl border border-black/5 bg-gray-50/70 p-4">
+                          <div className="mb-4 flex items-center justify-between gap-3">
+                            <p className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                              Repair progress
+                            </p>
+                            <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#B11226] shadow-sm">
+                              Step {getRepairProgress(job.status) + 1} of{" "}
+                              {repairStatusSteps.length}
+                            </span>
+                          </div>
 
                           <div className="relative space-y-4">
                             {repairStatusSteps.map((step, index) => {
@@ -679,7 +764,7 @@ export default function CustomerDashboardComp() {
                               return (
                                 <div
                                   key={step.status}
-                                  className="relative flex items-center gap-3"
+                                  className="relative flex min-h-6 items-center gap-3"
                                 >
                                   {!isLast && (
                                     <div
@@ -693,8 +778,10 @@ export default function CustomerDashboardComp() {
 
                                   <div
                                     className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                      isCompleted || isCurrent
+                                      isCompleted
                                         ? "bg-[#B11226] text-white"
+                                        : isCurrent
+                                          ? "bg-[#B11226] text-white ring-4 ring-[#B11226]/10"
                                         : "border border-gray-300 bg-white text-gray-400"
                                     }`}
                                   >
@@ -702,6 +789,7 @@ export default function CustomerDashboardComp() {
                                   </div>
 
                                   <span
+                                    aria-current={isCurrent ? "step" : undefined}
                                     className={`text-sm ${
                                       isCurrent
                                         ? "font-extrabold text-[#B11226]"
@@ -714,7 +802,7 @@ export default function CustomerDashboardComp() {
                                   </span>
 
                                   {isCurrent && (
-                                    <span className="ml-auto text-[10px] font-bold uppercase text-[#B11226]">
+                                    <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-[#B11226]">
                                       Current
                                     </span>
                                   )}
