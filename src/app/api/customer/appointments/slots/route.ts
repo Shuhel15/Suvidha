@@ -71,9 +71,6 @@ export async function GET(request: Request) {
       }),
     ]);
 
-    console.log("DOCTOR DATABASE RECORD:", doctor);
-    console.log("SERVICE DATABASE RECORD:", service);
-
     if (!doctor || !service || !service.duration || service.duration <= 0) {
       return NextResponse.json(
         {
@@ -108,6 +105,28 @@ export async function GET(request: Request) {
     // Convert date into Monday = 1, Sunday = 7
     const dayOfWeek = appointmentDate.getUTCDay() || 7;
 
+    // Check doctor leave
+    const doctorLeave = await prisma.doctorLeave.findUnique({
+      where: {
+        doctorId_date: {
+          doctorId: doctor.id,
+          date: appointmentDate,
+        },
+      },
+    });
+
+    if (doctorLeave) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          doctorId: doctor.id,
+          serviceId: service.id,
+          date,
+          slots: [],
+        },
+        message: "Doctor is on leave on this date.",
+      });
+    }
     // Get doctor's availability for selected day
     const availability = await prisma.doctorAvailability.findUnique({
       where: {
@@ -117,9 +136,6 @@ export async function GET(request: Request) {
         },
       },
     });
-
-    console.log("SELECTED DAY:", dayOfWeek);
-    console.log("DOCTOR AVAILABILITY:", availability);
 
     if (!availability || !availability.isAvailable) {
       return NextResponse.json({
