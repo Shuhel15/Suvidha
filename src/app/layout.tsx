@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
-import DottedWaves from "@/components/styling/DottedWaves";
+// import DottedWaves from "@/components/styling/DottedWaves";
 import Container from "@/components/layout/Container";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Toaster } from "react-hot-toast";
 import Providers from "@/components/Providers";
+import SuvidhaWebGL from "@/components/styling/SuvidhaWebGL";
 
 const myFont = localFont({
   src: "./fonts/EduQLDHand-VariableFont_wght.ttf",
@@ -105,7 +106,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <Providers>
-          <DottedWaves />
+          {/* <DottedWaves /> */}
+            <SuvidhaWebGL />
           <Container>
             <Suspense fallback={null}>
               <Navbar />
