@@ -495,14 +495,14 @@ export default function CustomerDashboardComp() {
                 const isSelected = selectedCategory === category.id;
                 const count =
                   category.id === "ALL"
-                    ? allBookings.length + repairJobs.length
+                    ? allBookings.length +
+                      repairJobs.length +
+                      clinicAppointments.length
                     : category.id === "REPAIR"
-                      ? repairJobs.length +
-                        allBookings.filter(
-                          (booking) =>
-                            booking.session.business.category === "REPAIR",
-                        ).length
-                      : allBookings.filter(
+                      ? repairJobs.length
+                      : category.id === "CLINIC"
+                        ? clinicAppointments.length
+                        : allBookings.filter(
                           (booking) =>
                             booking.session.business.category === category.id,
                         ).length;
@@ -573,7 +573,11 @@ export default function CustomerDashboardComp() {
               (repairLoading &&
                 filteredBookings.length === 0 &&
                 (selectedCategory === "ALL" ||
-                  selectedCategory === "REPAIR")) ? (
+                  selectedCategory === "REPAIR")) ||
+              (clinicLoading &&
+                filteredClinicAppointments.length === 0 &&
+                (selectedCategory === "ALL" ||
+                  selectedCategory === "CLINIC")) ? (
                 <div
                   className="mt-5 grid gap-4 md:grid-cols-2"
                   aria-label="Loading bookings"
@@ -849,7 +853,7 @@ export default function CustomerDashboardComp() {
                             Doctor
                           </p>
                           <p className="mt-0.5 truncate text-sm font-semibold text-gray-800">
-                            Dr. {appointment.doctor.name}
+                            {appointment.doctor.name}
                             <span className="font-normal text-gray-500">
                               {" "}
                               · {appointment.doctor.specialization}
