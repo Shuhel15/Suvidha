@@ -82,6 +82,42 @@ type RepairJob = {
   } | null;
 };
 
+type ClinicAppointment = {
+  id: string;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  status:
+    | "BOOKED"
+    | "CONFIRMED"
+    | "CHECKED_IN"
+    | "IN_PROGRESS"
+    | "COMPLETED"
+    | "CANCELLED"
+    | "NO_SHOW";
+  doctor: {
+    id: string;
+    name: string;
+    specialization: string;
+  };
+  service: {
+    id: string;
+    name: string;
+    price: number;
+    duration: number;
+  };
+  business: {
+    id: string;
+    name: string;
+    phone: string;
+    locations: {
+      area: string | null;
+      city: string;
+      addressLine: string;
+    }[];
+  };
+};
+
 const repairStatusSteps = [
   { status: "RECEIVED", label: "Received" },
   { status: "DIAGNOSING", label: "Diagnosing" },
@@ -105,6 +141,19 @@ const statusStyles: Record<QueueToken["status"], string> = {
   SKIPPED: "border-stone-200 bg-stone-100 text-stone-700",
 };
 
+const clinicAppointmentStatusStyles: Record<
+  ClinicAppointment["status"],
+  string
+> = {
+  BOOKED: "border-sky-200 bg-sky-50 text-sky-800",
+  CONFIRMED: "border-sky-200 bg-sky-50 text-sky-800",
+  CHECKED_IN: "border-blue-200 bg-blue-50 text-blue-800",
+  IN_PROGRESS: "border-amber-200 bg-amber-50 text-amber-800",
+  COMPLETED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  CANCELLED: "border-rose-200 bg-rose-50 text-rose-800",
+  NO_SHOW: "border-stone-200 bg-stone-100 text-stone-700",
+};
+
 const repairCardStatusStyles: Record<RepairJob["status"], string> = {
   RECEIVED: "border-amber-200 bg-amber-50 text-amber-800",
   DIAGNOSING: "border-sky-200 bg-sky-50 text-sky-800",
@@ -123,11 +172,22 @@ export default function CustomerDashboardComp() {
   const [selectedBooking, setSelectedBooking] = useState<QueueToken | null>(
     null,
   );
+  const [selectedClinicAppointment, setSelectedClinicAppointment] =
+    useState<ClinicAppointment | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [cancellingAppointmentId, setCancellingAppointmentId] = useState<
+    string | null
+  >(null);
+  const [clinicCancelError, setClinicCancelError] = useState("");
   const [repairJobs, setRepairJobs] = useState<RepairJob[]>([]);
   const [repairLoading, setRepairLoading] = useState(true);
   const [repairError, setRepairError] = useState("");
+  const [clinicAppointments, setClinicAppointments] = useState<
+    ClinicAppointment[]
+  >([]);
+  const [clinicLoading, setClinicLoading] = useState(true);
+  const [clinicError, setClinicError] = useState("");
 
   const { data: session } = useSession();
 
@@ -135,6 +195,7 @@ export default function CustomerDashboardComp() {
     let ignore = false;
     let isFetching = false;
 
+    // Bookings fetching
     async function loadBookings(initialLoad = false) {
       if (isFetching) return;
 
@@ -184,21 +245,7 @@ export default function CustomerDashboardComp() {
       }
     }
 
-    // Initial API call
-    loadBookings(true);
-    loadRepairJobs(true);
-
-    // Refresh every 5 seconds
-    const intervalId = window.setInterval(() => {
-      loadBookings();
-      loadRepairJobs();
-    }, 5000);
-
-    return () => {
-      ignore = true;
-      window.clearInterval(intervalId);
-    };
-
+    // Repair Jobs fetching
     async function loadRepairJobs(initialLoad = false) {
       try {
         const response = await fetch("/api/customer/repairs", {
@@ -229,10 +276,48 @@ export default function CustomerDashboardComp() {
         }
       }
     }
+
+    //Clinic Appointments fetching
+    const loadClinicAppointments = async () => {
+      try {
+        const response = await fetch("/api/customer/appointments");
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to load appointments.");
+        }
+
+        setClinicAppointments(result.data);
+        setClinicError("");
+      } catch (error) {
+        console.error("CLINIC_APPOINTMENTS_ERROR:", error);
+        setClinicError("Failed to load clinic appointments.");
+      } finally {
+        setClinicLoading(false);
+      }
+    };
+
+    // Initial API call
+    loadBookings(true);
+    loadRepairJobs(true);
+    loadClinicAppointments();
+
+    // Refresh every 5 seconds
+    const intervalId = window.setInterval(() => {
+      loadBookings();
+      loadRepairJobs();
+      loadClinicAppointments();
+    }, 5000);
+
+    return () => {
+      ignore = true;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const allBookings = [...activeTokens, ...pastTokens];
 
+  // Filter bookings based on selected category
   const filteredBookings =
     selectedCategory === "ALL"
       ? allBookings
@@ -240,9 +325,16 @@ export default function CustomerDashboardComp() {
           (booking) => booking.session.business.category === selectedCategory,
         );
 
+  // Filter repair jobs based on selected category
   const filteredRepairJobs =
     selectedCategory === "ALL" || selectedCategory === "REPAIR"
       ? repairJobs
+      : [];
+
+  // Filter clinic appointments based on selected category
+  const filteredClinicAppointments =
+    selectedCategory === "ALL" || selectedCategory === "CLINIC"
+      ? clinicAppointments
       : [];
 
   function getRepairProgress(status: RepairJob["status"]) {
@@ -252,7 +344,9 @@ export default function CustomerDashboardComp() {
   }
 
   const totalFilteredBookings =
-    filteredBookings.length + filteredRepairJobs.length;
+    filteredBookings.length +
+    filteredRepairJobs.length +
+    filteredClinicAppointments.length;
 
   const handleCancelBooking = async () => {
     if (!selectedBooking || cancelling) return;
@@ -300,6 +394,54 @@ export default function CustomerDashboardComp() {
       setCancelling(false);
     }
   };
+
+  const handleCancelClinicAppointment = async (appointmentId: string) => {
+    if (
+      !selectedClinicAppointment ||
+      selectedClinicAppointment.id !== appointmentId ||
+      cancellingAppointmentId
+    ) {
+      return;
+    }
+
+    const appointmentToCancel = selectedClinicAppointment;
+
+    try {
+      setCancellingAppointmentId(appointmentId);
+      setClinicCancelError("");
+
+      const response = await fetch(
+        `/api/customer/appointments/${appointmentId}`,
+        { method: "PATCH" },
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to cancel appointment.");
+      }
+
+      const cancelledAppointment = {
+        ...appointmentToCancel,
+        status: "CANCELLED" as const,
+      };
+
+      setClinicAppointments((appointments) =>
+        appointments.map((appointment) =>
+          appointment.id === appointmentId
+            ? { ...appointment, status: "CANCELLED" }
+            : appointment,
+        ),
+      );
+      setSelectedClinicAppointment(cancelledAppointment);
+    } catch (error) {
+      setClinicCancelError(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
+    } finally {
+      setCancellingAppointmentId(null);
+    }
+  };
+
   return (
     <>
       <section className="relative isolate min-h-screen mt-25 ">
@@ -461,6 +603,16 @@ export default function CustomerDashboardComp() {
                   className="mt-5 rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700"
                 >
                   {repairError}
+                </div>
+              ) : totalFilteredBookings === 0 &&
+                clinicError &&
+                (selectedCategory === "ALL" ||
+                  selectedCategory === "CLINIC") ? (
+                <div
+                  role="alert"
+                  className="mt-5 rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700"
+                >
+                  {clinicError}
                 </div>
               ) : totalFilteredBookings === 0 ? (
                 <div className="mt-5 rounded-3xl border-2 border-dashed border-[#B11226]/20 bg-white/85 px-6 py-12 text-center shadow-sm">
@@ -629,6 +781,107 @@ export default function CustomerDashboardComp() {
                     </div>
                   ))}
 
+                  {/* Clinic Booking Cards  */}
+                  {filteredClinicAppointments.map((appointment) => (
+                    <div
+                      key={appointment.id}
+                      className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
+                    >
+                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                            <Stethoscope size={21} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                              Clinic appointment
+                            </p>
+                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                              {appointment.business.name}
+                            </h3>
+                            <p className="mt-0.5 truncate text-sm text-gray-500">
+                              {appointment.service.name}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${clinicAppointmentStatusStyles[appointment.status]}`}
+                        >
+                          {appointment.status.replace("_", " ")}
+                        </span>
+                      </div>
+
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 text-[#B11226] shadow-sm">
+                            <CalendarDays size={17} />
+                          </span>
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+                              Appointment
+                            </p>
+                            <p className="mt-0.5 text-sm font-bold text-[#3d2824]">
+                              {new Date(
+                                appointment.appointmentDate,
+                              ).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="inline-flex items-center gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-bold text-[#3d2824] shadow-sm">
+                          <Clock3 size={15} className="text-[#B11226]" />
+                          {appointment.startTime} - {appointment.endTime}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex min-w-0 items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5EBD0]/70 text-[#B11226]">
+                          <Users size={16} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                            Doctor
+                          </p>
+                          <p className="mt-0.5 truncate text-sm font-semibold text-gray-800">
+                            Dr. {appointment.doctor.name}
+                            <span className="font-normal text-gray-500">
+                              {" "}
+                              · {appointment.doctor.specialization}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/6 pt-3">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-black/50">
+                          <span>
+                            {appointment.service.duration} min
+                          </span>
+                          <span>₹{appointment.service.price}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedClinicAppointment(appointment)
+                          }
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-2 text-xs font-bold text-[#B11226] transition-colors hover:bg-[#F5EBD0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                        >
+                          View details
+                          <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover:translate-x-1"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
                   {/* Repair Booking Cards */}
                   {filteredRepairJobs.map((job) => (
                     <div
@@ -689,7 +942,9 @@ export default function CustomerDashboardComp() {
                               className="shrink-0 text-[#B11226]"
                             />
                             <span className="truncate">
-                              {job.itemName || job.service?.name || "Repair item"}
+                              {job.itemName ||
+                                job.service?.name ||
+                                "Repair item"}
                             </span>
                           </p>
                         </div>
@@ -782,14 +1037,16 @@ export default function CustomerDashboardComp() {
                                         ? "bg-[#B11226] text-white"
                                         : isCurrent
                                           ? "bg-[#B11226] text-white ring-4 ring-[#B11226]/10"
-                                        : "border border-gray-300 bg-white text-gray-400"
+                                          : "border border-gray-300 bg-white text-gray-400"
                                     }`}
                                   >
                                     {isCompleted ? "✓" : index + 1}
                                   </div>
 
                                   <span
-                                    aria-current={isCurrent ? "step" : undefined}
+                                    aria-current={
+                                      isCurrent ? "step" : undefined
+                                    }
                                     className={`text-sm ${
                                       isCurrent
                                         ? "font-extrabold text-[#B11226]"
@@ -1036,6 +1293,186 @@ export default function CustomerDashboardComp() {
                       Your token was skipped by the business.
                     </p>
                   </div>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Clinic Appointment Details Modal */}
+      {selectedClinicAppointment &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setSelectedClinicAppointment(null)}
+            className="fixed inset-0 z-9999 flex items-center justify-center bg-[#211614]/55 p-3 backdrop-blur-md sm:p-6"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="clinic-dialog-title"
+              onClick={(event) => event.stopPropagation()}
+              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-white/60 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0] p-5 shadow-[0_30px_90px_rgba(27,16,13,0.3)] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black uppercase tracking-[0.17em] text-[#B11226]">
+                    Clinic appointment
+                  </p>
+                  <h2
+                    id="clinic-dialog-title"
+                    className="mt-2 text-2xl font-black tracking-tight text-[#3d2824] sm:text-3xl"
+                  >
+                    {selectedClinicAppointment.business.name}
+                  </h2>
+                  <p className="mt-1 text-sm font-medium text-gray-600">
+                    {selectedClinicAppointment.service.name}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedClinicAppointment(null);
+                    setClinicCancelError("");
+                  }}
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                  aria-label="Close appointment details"
+                >
+                  <X
+                    size={18}
+                    className="transition-transform duration-300 group-hover:rotate-90"
+                  />
+                </button>
+              </div>
+
+              <div className="mt-6 rounded-2xl border border-black/5 bg-white/85 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226] text-white shadow-[0_8px_18px_rgba(177,18,38,0.2)]">
+                      <Stethoscope size={22} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">
+                        Appointment for
+                      </p>
+                      <p className="mt-0.5 truncate font-bold text-[#3d2824]">
+                        Dr. {selectedClinicAppointment.doctor.name}
+                      </p>
+                      <p className="truncate text-sm text-gray-500">
+                        {selectedClinicAppointment.doctor.specialization}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${
+                      clinicAppointmentStatusStyles[
+                        selectedClinicAppointment.status
+                      ]
+                    }`}
+                  >
+                    {selectedClinicAppointment.status.replace("_", " ")}
+                  </span>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                      <CalendarDays size={14} className="text-[#B11226]" />
+                      Appointment date
+                    </p>
+                    <p className="mt-1.5 font-bold text-[#3d2824]">
+                      {new Date(
+                        selectedClinicAppointment.appointmentDate,
+                      ).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                      <Clock3 size={14} className="text-[#B11226]" />
+                      Appointment time
+                    </p>
+                    <p className="mt-1.5 font-bold text-[#3d2824]">
+                      {selectedClinicAppointment.startTime} -{" "}
+                      {selectedClinicAppointment.endTime}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                      <Timer size={14} className="text-[#B11226]" />
+                      Duration
+                    </p>
+                    <p className="mt-1.5 font-bold text-[#3d2824]">
+                      {selectedClinicAppointment.service.duration} minutes
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                      <span className="font-black text-[#B11226]">₹</span>
+                      Service price
+                    </p>
+                    <p className="mt-1.5 font-bold text-[#3d2824]">
+                      ₹{selectedClinicAppointment.service.price}
+                    </p>
+                  </div>
+
+                  <div className="col-span-2 rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                      <MapPin size={14} className="text-[#B11226]" />
+                      Clinic location
+                    </p>
+                    <p className="mt-1.5 font-bold leading-6 text-[#3d2824]">
+                      {selectedClinicAppointment.business.locations[0]
+                        ? [
+                            selectedClinicAppointment.business.locations[0]
+                              .addressLine,
+                            selectedClinicAppointment.business.locations[0]
+                              .area,
+                            selectedClinicAppointment.business.locations[0]
+                              .city,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")
+                        : "Address not available"}
+                    </p>
+                  </div>
+                </div>
+
+                {clinicCancelError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                  >
+                    {clinicCancelError}
+                  </p>
+                )}
+
+                {selectedClinicAppointment.status === "BOOKED" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCancelClinicAppointment(
+                        selectedClinicAppointment.id,
+                      )
+                    }
+                    disabled={
+                      cancellingAppointmentId ===
+                      selectedClinicAppointment.id
+                    }
+                    className="mt-5 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {cancellingAppointmentId === selectedClinicAppointment.id
+                      ? "Cancelling appointment..."
+                      : "Cancel appointment"}
+                  </button>
                 )}
               </div>
             </div>

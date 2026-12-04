@@ -254,7 +254,6 @@ export async function POST(request: Request) {
 }
 
 //GET
-
 export async function GET() {
   try {
     const { session, response } = await requireRole("CUSTOMER");
@@ -268,7 +267,11 @@ export async function GET() {
       include: {
         doctor: true,
         service: true,
-        business: true,
+        business: {
+          include: {
+            locations: true,
+          },
+        },
       },
       orderBy: {
         appointmentDate: "desc",

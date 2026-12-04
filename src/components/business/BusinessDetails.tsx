@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { getPublicBusinessDetails } from "@/services/business.service";
 import BookServiceButton from "@/components/business/BookServiceButton";
+import ClinicAppointmentBooking from "@/components/business/ClinicAppointmentBooking";
 
 type BusinessDetailsProps = {
   business: NonNullable<Awaited<ReturnType<typeof getPublicBusinessDetails>>>;
@@ -192,6 +193,17 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
               <div className="rounded-2xl border border-dashed border-black/10 bg-white/50 p-8 text-center text-sm text-black/45">
                 No active services are available at the moment.
               </div>
+            )}
+            {business.category === "CLINIC" && (
+              <ClinicAppointmentBooking
+                businessId={business.id}
+                services={business.services.map((service) => ({
+                  id: service.id,
+                  name: service.name,
+                  price: service.price,
+                  duration: service.duration,
+                }))}
+              />
             )}
           </section>
 
