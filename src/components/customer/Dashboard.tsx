@@ -94,7 +94,11 @@ type ClinicAppointment = {
     | "IN_PROGRESS"
     | "COMPLETED"
     | "CANCELLED"
-    | "NO_SHOW";
+    | "NO_SHOW"
+    | "EXPIRED";
+  queuePosition: number | null;
+  peopleAhead: number | null;
+  estimatedWaitingMinutes: number | null;
   doctor: {
     id: string;
     name: string;
@@ -152,6 +156,7 @@ const clinicAppointmentStatusStyles: Record<
   COMPLETED: "border-emerald-200 bg-emerald-50 text-emerald-800",
   CANCELLED: "border-rose-200 bg-rose-50 text-rose-800",
   NO_SHOW: "border-stone-200 bg-stone-100 text-stone-700",
+  EXPIRED: "border-stone-200 bg-stone-100 text-stone-700",
 };
 
 const repairCardStatusStyles: Record<RepairJob["status"], string> = {
@@ -194,6 +199,8 @@ export default function CustomerDashboardComp() {
   useEffect(() => {
     let ignore = false;
     let isFetching = false;
+    let isFetchingClinic = false;
+    let isFetchingRepair = false;
 
     // Bookings fetching
     async function loadBookings(initialLoad = false) {
@@ -247,6 +254,10 @@ export default function CustomerDashboardComp() {
 
     // Repair Jobs fetching
     async function loadRepairJobs(initialLoad = false) {
+      if (isFetchingRepair) return;
+
+      isFetchingRepair = true;
+
       try {
         const response = await fetch("/api/customer/repairs", {
           cache: "no-store",
@@ -264,6 +275,7 @@ export default function CustomerDashboardComp() {
         }
       } catch (error) {
         if (!ignore) {
+          console.error("REPAIR_JOBS_ERROR:", error);
           setRepairError(
             error instanceof Error
               ? error.message
@@ -271,29 +283,60 @@ export default function CustomerDashboardComp() {
           );
         }
       } finally {
+        isFetchingRepair = false;
+
         if (!ignore && initialLoad) {
           setRepairLoading(false);
         }
       }
     }
 
-    //Clinic Appointments fetching
+    // Clinic Appointments fetching
     const loadClinicAppointments = async () => {
+      if (isFetchingClinic) return;
+
+      isFetchingClinic = true;
+
       try {
-        const response = await fetch("/api/customer/appointments");
+        const response = await fetch("/api/customer/appointments", {
+          cache: "no-store",
+        });
+
         const result = await response.json();
 
         if (!response.ok || !result.success) {
           throw new Error(result.message || "Failed to load appointments.");
         }
 
-        setClinicAppointments(result.data);
-        setClinicError("");
+        if (!ignore) {
+          setClinicAppointments(result.data);
+          setSelectedClinicAppointment((current) => {
+            if (!current) return null;
+
+            return (
+              result.data.find(
+                (appointment: ClinicAppointment) =>
+                  appointment.id === current.id,
+              ) ?? current
+            );
+          });
+          setClinicError("");
+        }
       } catch (error) {
-        console.error("CLINIC_APPOINTMENTS_ERROR:", error);
-        setClinicError("Failed to load clinic appointments.");
+        if (!ignore) {
+          console.error("CLINIC_APPOINTMENTS_ERROR:", error);
+          setClinicError(
+            error instanceof Error
+              ? error.message
+              : "Failed to load clinic appointments.",
+          );
+        }
       } finally {
-        setClinicLoading(false);
+        isFetchingClinic = false;
+
+        if (!ignore) {
+          setClinicLoading(false);
+        }
       }
     };
 
@@ -403,6 +446,9 @@ export default function CustomerDashboardComp() {
     ) {
       return;
     }
+    if (!window.confirm("Are you sure you want to cancel this appointment?")) {
+      return;
+    }
 
     const appointmentToCancel = selectedClinicAppointment;
 
@@ -422,14 +468,12 @@ export default function CustomerDashboardComp() {
 
       const cancelledAppointment = {
         ...appointmentToCancel,
-        status: "CANCELLED" as const,
+        ...result.data,
       };
 
       setClinicAppointments((appointments) =>
         appointments.map((appointment) =>
-          appointment.id === appointmentId
-            ? { ...appointment, status: "CANCELLED" }
-            : appointment,
+          appointment.id === appointmentId ? cancelledAppointment : appointment,
         ),
       );
       setSelectedClinicAppointment(cancelledAppointment);
@@ -503,9 +547,9 @@ export default function CustomerDashboardComp() {
                       : category.id === "CLINIC"
                         ? clinicAppointments.length
                         : allBookings.filter(
-                          (booking) =>
-                            booking.session.business.category === category.id,
-                        ).length;
+                            (booking) =>
+                              booking.session.business.category === category.id,
+                          ).length;
 
                 return (
                   <button
@@ -569,6 +613,12 @@ export default function CustomerDashboardComp() {
                 </div>
               </div>
 
+              {clinicError && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {clinicError}
+                </div>
+              )}
+
               {bookingsLoading ||
               (repairLoading &&
                 filteredBookings.length === 0 &&
@@ -607,16 +657,6 @@ export default function CustomerDashboardComp() {
                   className="mt-5 rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700"
                 >
                   {repairError}
-                </div>
-              ) : totalFilteredBookings === 0 &&
-                clinicError &&
-                (selectedCategory === "ALL" ||
-                  selectedCategory === "CLINIC") ? (
-                <div
-                  role="alert"
-                  className="mt-5 rounded-2xl border border-red-200 bg-red-50/80 p-5 text-sm font-medium text-red-700"
-                >
-                  {clinicError}
                 </div>
               ) : totalFilteredBookings === 0 ? (
                 <div className="mt-5 rounded-3xl border-2 border-dashed border-[#B11226]/20 bg-white/85 px-6 py-12 text-center shadow-sm">
@@ -864,16 +904,15 @@ export default function CustomerDashboardComp() {
 
                       <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/6 pt-3">
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-black/50">
-                          <span>
-                            {appointment.service.duration} min
-                          </span>
+                          <span>{appointment.service.duration} min</span>
                           <span>₹{appointment.service.price}</span>
                         </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            setSelectedClinicAppointment(appointment)
-                          }
+                          onClick={() => {
+                            setClinicCancelError("");
+                            setSelectedClinicAppointment(appointment);
+                          }}
                           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-2 text-xs font-bold text-[#B11226] transition-colors hover:bg-[#F5EBD0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
                         >
                           View details
@@ -1338,8 +1377,8 @@ export default function CustomerDashboardComp() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedClinicAppointment(null);
                     setClinicCancelError("");
+                    setSelectedClinicAppointment(null);
                   }}
                   className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
                   aria-label="Close appointment details"
@@ -1362,7 +1401,7 @@ export default function CustomerDashboardComp() {
                         Appointment for
                       </p>
                       <p className="mt-0.5 truncate font-bold text-[#3d2824]">
-                        Dr. {selectedClinicAppointment.doctor.name}
+                        {selectedClinicAppointment.doctor.name}
                       </p>
                       <p className="truncate text-sm text-gray-500">
                         {selectedClinicAppointment.doctor.specialization}
@@ -1379,6 +1418,48 @@ export default function CustomerDashboardComp() {
                     {selectedClinicAppointment.status.replace("_", " ")}
                   </span>
                 </div>
+
+                {["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
+                  selectedClinicAppointment.status,
+                ) && (
+                  <div className="mt-5 rounded-2xl border border-[#B11226]/15 bg-[#B11226]/4 p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-extrabold text-[#3d2824]">
+                        Your Clinic Queue
+                      </p>
+                      <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B11226]">
+                        Queue #{selectedClinicAppointment.queuePosition ?? "—"}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-white p-3">
+                        <p className="text-xs font-semibold text-black/45">
+                          People ahead
+                        </p>
+                        <p className="mt-1 text-2xl font-black text-[#3d2824]">
+                          {selectedClinicAppointment.peopleAhead ?? "—"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-white p-3">
+                        <p className="text-xs font-semibold text-black/45">
+                          Estimated waiting
+                        </p>
+                        <p className="mt-1 text-2xl font-black text-[#3d2824]">
+                          {selectedClinicAppointment.estimatedWaitingMinutes ??
+                            "—"}
+                          <span className="ml-1 text-xs font-bold">min</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 text-xs leading-5 text-black/50">
+                      Waiting time is an estimate based on appointments
+                      scheduled before yours.
+                    </p>
+                  </div>
+                )}
 
                 <div className="mt-5 grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
@@ -1459,7 +1540,9 @@ export default function CustomerDashboardComp() {
                   </p>
                 )}
 
-                {selectedClinicAppointment.status === "BOOKED" && (
+                {["BOOKED", "CONFIRMED"].includes(
+                  selectedClinicAppointment.status,
+                ) && (
                   <button
                     type="button"
                     onClick={() =>
@@ -1468,8 +1551,7 @@ export default function CustomerDashboardComp() {
                       )
                     }
                     disabled={
-                      cancellingAppointmentId ===
-                      selectedClinicAppointment.id
+                      cancellingAppointmentId === selectedClinicAppointment.id
                     }
                     className="mt-5 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                   >

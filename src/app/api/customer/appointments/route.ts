@@ -254,12 +254,14 @@ export async function POST(request: Request) {
 }
 
 //GET
+
+// GET
 export async function GET() {
   try {
     const { session, response } = await requireRole("CUSTOMER");
 
     if (response) return response;
-    
+
     const appointments = await prisma.appointment.findMany({
       where: {
         customerId: session.user.id,
@@ -278,9 +280,119 @@ export async function GET() {
       },
     });
 
+    const activeStatuses = [
+      "BOOKED",
+      "CONFIRMED",
+      "CHECKED_IN",
+      "IN_PROGRESS",
+    ] as const;
+
+    const activeAppointments = appointments.filter((appointment) =>
+      activeStatuses.includes(
+        appointment.status as (typeof activeStatuses)[number],
+      ),
+    );
+
+    // Fetch queue appointments for the customer's active bookings
+    const queueAppointments = activeAppointments.length
+      ? await prisma.appointment.findMany({
+          where: {
+            status: {
+              in: [...activeStatuses],
+            },
+            OR: activeAppointments.map((appointment) => ({
+              doctorId: appointment.doctorId,
+              appointmentDate: appointment.appointmentDate,
+            })),
+          },
+          select: {
+            id: true,
+            doctorId: true,
+            appointmentDate: true,
+            startTime: true,
+            endTime: true,
+            status: true,
+          },
+        })
+      : [];
+
+    // Get current time in India (24-hour format)
+    const timeParts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+
+    const currentHour = Number(
+      timeParts.find((part) => part.type === "hour")?.value ?? 0,
+    );
+
+    const currentMinute = Number(
+      timeParts.find((part) => part.type === "minute")?.value ?? 0,
+    );
+
+    const currentTimeInMinutes = currentHour * 60 + currentMinute;
+
+    const toMinutes = (time: string) => {
+      const [hours, minutes] = time.split(":").map(Number);
+      return hours * 60 + minutes;
+    };
+
+    const appointmentsWithQueue = appointments.map((appointment) => {
+      if (!activeStatuses.includes(
+        appointment.status as (typeof activeStatuses)[number],
+      )) {
+        return {
+          ...appointment,
+          queuePosition: null,
+          peopleAhead: null,
+          estimatedWaitingMinutes: null,
+        };
+      }
+
+      const earlierAppointments = queueAppointments.filter(
+        (queueAppointment) =>
+          queueAppointment.doctorId === appointment.doctorId &&
+          queueAppointment.appointmentDate.getTime() ===
+            appointment.appointmentDate.getTime() &&
+          queueAppointment.startTime < appointment.startTime,
+      );
+
+      const peopleAhead = earlierAppointments.length;
+
+      const estimatedWaitingMinutes = earlierAppointments.reduce(
+        (total, queueAppointment) => {
+          const start = toMinutes(queueAppointment.startTime);
+          const end = toMinutes(queueAppointment.endTime);
+
+          const duration = Math.max(0, end - start);
+
+          if (queueAppointment.status === "IN_PROGRESS") {
+            const remainingTime = Math.max(
+              0,
+              end - Math.max(currentTimeInMinutes, start),
+            );
+
+            return total + Math.min(duration, remainingTime);
+          }
+
+          return total + duration;
+        },
+        0,
+      );
+
+      return {
+        ...appointment,
+        queuePosition: peopleAhead + 1,
+        peopleAhead,
+        estimatedWaitingMinutes,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      data: appointments,
+      data: appointmentsWithQueue,
     });
   } catch (error) {
     console.error("GET_CUSTOMER_APPOINTMENTS_ERROR:", error);
@@ -294,3 +406,4 @@ export async function GET() {
     );
   }
 }
+
