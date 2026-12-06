@@ -11,6 +11,7 @@ import {
   Phone,
   Plus,
   Tag,
+  Stethoscope,
 } from "lucide-react";
 import { staggerContainer, springItem } from "../layout/animation";
 import { motion, type Variants } from "framer-motion";
@@ -132,6 +133,20 @@ export default function BusinessDetails({ business }: Props) {
                 Manage Queue
               </Link>
             )}
+
+            {business.category === "CLINIC" && (
+              <Link
+                href={`/owner/businesses/${business.id}/clinic`}
+                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-[#F5EBD0]/45 px-4 py-3 font-semibold text-[#8f0e1e] transition hover:-translate-y-0.5 hover:border-[#B11226]/40 hover:bg-[#F5EBD0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+              >
+                <Stethoscope
+                  size={17}
+                  className="shrink-0 transition-transform group-hover:scale-105"
+                />
+                Manage Clinic
+              </Link>
+            )}
+
             <Link
               href={`/owner/businesses/${business.id}/edit`}
               className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white/70 px-4 py-3 font-semibold text-gray-700 transition hover:-translate-y-0.5 hover:border-[#B11226]/30 hover:bg-white hover:text-[#B11226] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
