@@ -125,6 +125,8 @@ export default function ClinicManagement({
   });
   const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState("");
+  const [selectedAppointmentDoctorId, setSelectedAppointmentDoctorId] =
+    useState("ALL");
 
   const [doctorSchedules, setDoctorSchedules] = useState<
     {
@@ -178,6 +180,30 @@ export default function ClinicManagement({
   useEffect(() => {
     let ignore = false;
 
+
+    async function loadDoctors() {
+  try {
+    const response = await fetch(
+      `/api/owner/doctors?businessId=${businessId}`,
+      { cache: "no-store" },
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Failed to fetch doctors.");
+    }
+
+    if (!ignore) {
+      setDoctors(result.data.doctors);
+    }
+  } catch (error) {
+    if (!ignore) {
+      console.error("Clinic doctors error:", error);
+    }
+  }
+}
+
     async function loadAppointments() {
       try {
         const response = await fetch("/api/owner/appointments", {
@@ -209,6 +235,7 @@ export default function ClinicManagement({
     }
 
     loadAppointments();
+    loadDoctors();
 
     const intervalId = setInterval(loadAppointments, 5000);
 
@@ -255,24 +282,31 @@ export default function ClinicManagement({
     }
   };
 
-  // Filter active appointments
-  const activeAppointments = useMemo(
+  //Filter all appointments based on selected doctor
+  const filteredAppointments = useMemo(
     () =>
-      appointments.filter((appointment) =>
-        ["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
-          appointment.status,
-        ),
-      ),
-    [appointments],
+      selectedAppointmentDoctorId === "ALL"
+        ? appointments
+        : appointments.filter(
+            (appointment) =>
+              appointment.doctor?.id === selectedAppointmentDoctorId,
+          ),
+    [appointments, selectedAppointmentDoctorId],
   );
 
+    // Filter active appointments
+  const filteredActiveAppointments = filteredAppointments.filter(
+    (appointment) =>
+      ["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
+        appointment.status,
+      ),
+  );
   // Filter completed appointments
-  const completedAppointments = appointments.filter(
+  const filteredCompletedAppointments = filteredAppointments.filter(
     (appointment) => appointment.status === "COMPLETED",
   );
-
   // Filter past appointments
-  const pastAppointments = appointments.filter((appointment) =>
+  const filteredPastAppointments = filteredAppointments.filter((appointment) =>
     ["CANCELLED", "NO_SHOW", "EXPIRED"].includes(appointment.status),
   );
 
@@ -645,13 +679,13 @@ export default function ClinicManagement({
   const summary = [
     {
       label: "Active",
-      count: activeAppointments.length,
+      count: filteredActiveAppointments.length,
       icon: Clock3,
       iconClass: "bg-[#F5EBD0] text-[#B11226]",
     },
     {
       label: "In progress",
-      count: appointments.filter(
+      count: filteredAppointments.filter(
         (appointment) => appointment.status === "IN_PROGRESS",
       ).length,
       icon: Stethoscope,
@@ -659,13 +693,13 @@ export default function ClinicManagement({
     },
     {
       label: "Completed",
-      count: completedAppointments.length,
+      count: filteredCompletedAppointments.length,
       icon: BadgeCheck,
       iconClass: "bg-emerald-100 text-emerald-700",
     },
     {
       label: "Total appointments",
-      count: appointments.length,
+      count: filteredAppointments.length,
       icon: Users,
       iconClass: "bg-rose-100 text-rose-700",
     },
@@ -824,6 +858,7 @@ export default function ClinicManagement({
               setActiveTab(tab);
 
               if (
+                tab === "Appointments" ||
                 tab === "Doctors" ||
                 tab === "Availability" ||
                 tab === "Doctor Leaves"
@@ -881,6 +916,27 @@ export default function ClinicManagement({
               <p className="mt-1 text-sm text-black/50">
                 Appointments update automatically every few seconds.
               </p>
+              <div className="w-full sm:w-64">
+                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                  Filter by doctor
+                </label>
+
+                <select
+                  value={selectedAppointmentDoctorId}
+                  onChange={(e) =>
+                    setSelectedAppointmentDoctorId(e.target.value)
+                  }
+                  className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-medium text-gray-800 outline-none focus:border-[#B11226]"
+                >
+                  <option value="ALL">All Doctors</option>
+
+                  {doctors.map((doctor) => (
+                    <option key={doctor.id} value={doctor.id}>
+                      {doctor.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <button
@@ -907,21 +963,21 @@ export default function ClinicManagement({
           {renderSection(
             "Active appointments",
             "Appointments waiting to start or currently underway",
-            activeAppointments,
+            filteredActiveAppointments,
             "No active appointments right now.",
           )}
 
           {renderSection(
             "Completed appointments",
             "Successfully completed visits",
-            completedAppointments,
+            filteredCompletedAppointments,
             "No completed appointments yet.",
           )}
 
           {renderSection(
             "Past appointments",
             "Cancelled, expired or no-show appointments",
-            pastAppointments,
+            filteredPastAppointments,
             "No past appointments.",
           )}
         </>
@@ -1768,8 +1824,7 @@ export default function ClinicManagement({
                     <div className="space-y-3">
                       {doctorLeaves
                         .filter(
-                          (leave) =>
-                            leave.doctor.id === selectedLeaveDoctorId,
+                          (leave) => leave.doctor.id === selectedLeaveDoctorId,
                         )
                         .map((leave) => (
                           <div
