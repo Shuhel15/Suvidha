@@ -264,12 +264,12 @@ export default function LoginForm() {
                   Password
                 </label>
 
-                <Link
+                {/* <Link
                   href="/forgot-password"
                   className="text-xs font-semibold text-[#B11226] transition-colors hover:text-[#850D1D] hover:underline"
                 >
                   Forgot password?
-                </Link>
+                </Link> */}
               </div>
 
               <div className="group flex items-center gap-3 rounded-xl border border-black/10 bg-[#FAFAF9] px-4 transition-all duration-200 focus-within:border-[#B11226] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#B11226]/10">

@@ -180,29 +180,28 @@ export default function ClinicManagement({
   useEffect(() => {
     let ignore = false;
 
-
     async function loadDoctors() {
-  try {
-    const response = await fetch(
-      `/api/owner/doctors?businessId=${businessId}`,
-      { cache: "no-store" },
-    );
+      try {
+        const response = await fetch(
+          `/api/owner/doctors?businessId=${businessId}`,
+          { cache: "no-store" },
+        );
 
-    const result = await response.json();
+        const result = await response.json();
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Failed to fetch doctors.");
-    }
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to fetch doctors.");
+        }
 
-    if (!ignore) {
-      setDoctors(result.data.doctors);
+        if (!ignore) {
+          setDoctors(result.data.doctors);
+        }
+      } catch (error) {
+        if (!ignore) {
+          console.error("Clinic doctors error:", error);
+        }
+      }
     }
-  } catch (error) {
-    if (!ignore) {
-      console.error("Clinic doctors error:", error);
-    }
-  }
-}
 
     async function loadAppointments() {
       try {
@@ -294,7 +293,7 @@ export default function ClinicManagement({
     [appointments, selectedAppointmentDoctorId],
   );
 
-    // Filter active appointments
+  // Filter active appointments
   const filteredActiveAppointments = filteredAppointments.filter(
     (appointment) =>
       ["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(

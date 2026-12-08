@@ -253,7 +253,6 @@ export async function POST(request: Request) {
   }
 }
 
-//GET
 
 // GET
 export async function GET() {
