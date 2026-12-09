@@ -260,6 +260,13 @@ export async function GET(request: Request) {
       }
     }
 
+    return NextResponse.json({
+      success: true,
+      message: "Queue reminders processed.",
+      sentCount,
+      skippedCount,
+      failedCount,
+    });
   } catch (error) {
     console.error("SEND_QUEUE_REMINDERS_ERROR:", error);
 
@@ -267,6 +274,8 @@ export async function GET(request: Request) {
       {
         success: false,
         message: "Failed to process queue reminders.",
+        debugError:
+          error instanceof Error ? error.message : "Unknown error",
         sentCount,
         skippedCount,
         failedCount,

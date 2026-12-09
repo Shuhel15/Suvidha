@@ -1,4 +1,3 @@
-
 name: Suvidha Queue Reminders
 
 on:
@@ -15,8 +14,18 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+
         run: |
-          curl --fail --silent --show-error \
+          response=$(curl --silent --show-error \
+            --write-out "\nHTTP_STATUS:%{http_code}" \
             --request GET \
             --header "Authorization: Bearer ${CRON_SECRET}" \
-            "${APP_URL}/api/cron/send-queue-reminders"
+            "${APP_URL}/api/cron/send-queue-reminders")
+
+          echo "$response"
+
+          status=$(echo "$response" | sed -n 's/^HTTP_STATUS://p')
+
+          if [ "$status" -ge 400 ]; then
+            exit 1
+          fi
