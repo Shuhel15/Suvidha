@@ -1,3 +1,4 @@
+"use client";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,6 +13,8 @@ import {
 import { getPublicBusinessDetails } from "@/services/business.service";
 import BookServiceButton from "@/components/business/BookServiceButton";
 import ClinicAppointmentBooking from "@/components/business/ClinicAppointmentBooking";
+import { motion, type Variants } from "framer-motion";
+import { staggerContainer, springItem } from "@/components/layout/animation";
 
 type BusinessDetailsProps = {
   business: NonNullable<Awaited<ReturnType<typeof getPublicBusinessDetails>>>;
@@ -52,20 +55,33 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
     : "";
 
   return (
-    <main className="min-h-screen pb-20 mt-25">
-      <div className="mx-auto max-w-6xl">
-        <Link
-          href="/businesses"
-          className="group mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-black/55 transition  hover:text-[#B11226]"
-        >
-          <ArrowLeft
-            size={17}
-            className="transition-transform group-hover:-translate-x-0.5"
-          />
-          Back to businesses
-        </Link>
+    <motion.main
+      initial="hidden"
+      animate="show"
+      variants={staggerContainer}
+      className="min-h-screen pb-20 mt-25"
+    >
+      <motion.div
+        variants={staggerContainer}
+        className="mx-auto max-w-6xl"
+      >
+        <motion.div variants={springItem as Variants}>
+          <Link
+            href="/businesses"
+            className="group mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-black/55 transition  hover:text-[#B11226]"
+          >
+            <ArrowLeft
+              size={17}
+              className="transition-transform group-hover:-translate-x-0.5"
+            />
+            Back to businesses
+          </Link>
+        </motion.div>
 
-        <section className="relative overflow-hidden rounded-4xl border border-black/[0.07] bg-white/70 shadow-[0_18px_55px_rgba(84,46,16,0.08)] backdrop-blur-sm">
+        <motion.section
+          variants={springItem as Variants}
+          className="relative overflow-hidden rounded-4xl border border-black/[0.07] bg-white/70 shadow-[0_18px_55px_rgba(84,46,16,0.08)] backdrop-blur-sm"
+        >
           <div className="absolute right-0 top-0 h-44 w-44 rounded-bl-[8rem] bg-[#B11226]/6" />
           <div className="relative grid lg:grid-cols-[1fr_340px]">
             <div className="p-6 sm:p-9 lg:p-11">
@@ -135,11 +151,17 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
               )}
             </aside>
           </div>
-        </section>
+        </motion.section>
 
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section>
-            <div className="mb-5 flex items-end justify-between gap-4">
+        <motion.div
+          variants={staggerContainer}
+          className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"
+        >
+          <motion.section variants={staggerContainer}>
+            <motion.div
+              variants={springItem as Variants}
+              className="mb-5 flex items-end justify-between gap-4"
+            >
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-[#B11226]">
                   What we offer
@@ -152,13 +174,17 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
                 {business.services.length}{" "}
                 {business.services.length === 1 ? "service" : "services"}
               </span>
-            </div>
+            </motion.div>
 
             {business.services.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <motion.div
+                variants={staggerContainer}
+                className="grid gap-4 sm:grid-cols-2"
+              >
                 {business.services.map((service, index) => (
-                  <article
+                  <motion.article
                     key={service.id}
+                    variants={springItem as Variants}
                     className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/70 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-[#B11226]/20 hover:shadow-[0_16px_35px_rgba(177,18,38,0.09)]"
                   >
                     <div className="absolute right-0 top-0 h-16 w-16 rounded-bl-[3rem] bg-[#B11226]/5 transition group-hover:bg-[#B11226]/10" />
@@ -186,28 +212,36 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
                         businessCategory={business.category}
                       />
                     )}
-                  </article>
+                  </motion.article>
                 ))}
-              </div>
+              </motion.div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-black/10 bg-white/50 p-8 text-center text-sm text-black/45">
+              <motion.div
+                variants={springItem as Variants}
+                className="rounded-2xl border border-dashed border-black/10 bg-white/50 p-8 text-center text-sm text-black/45"
+              >
                 No active services are available at the moment.
-              </div>
+              </motion.div>
             )}
             {business.category === "CLINIC" && (
-              <ClinicAppointmentBooking
-                businessId={business.id}
-                services={business.services.map((service) => ({
-                  id: service.id,
-                  name: service.name,
-                  price: service.price,
-                  duration: service.duration,
-                }))}
-              />
+              <motion.div variants={springItem as Variants}>
+                <ClinicAppointmentBooking
+                  businessId={business.id}
+                  services={business.services.map((service) => ({
+                    id: service.id,
+                    name: service.name,
+                    price: service.price,
+                    duration: service.duration,
+                  }))}
+                />
+              </motion.div>
             )}
-          </section>
+          </motion.section>
 
-          <aside className="rounded-4xl border border-black/[0.07] bg-white/70 p-5 shadow-[0_14px_40px_rgba(84,46,16,0.06)] backdrop-blur-sm sm:p-6 lg:sticky lg:top-24">
+          <motion.aside
+            variants={springItem as Variants}
+            className="rounded-4xl border border-black/[0.07] bg-white/70 p-5 shadow-[0_14px_40px_rgba(84,46,16,0.06)] backdrop-blur-sm sm:p-6 lg:sticky lg:top-24"
+          >
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                 <CalendarDays size={21} />
@@ -220,15 +254,19 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
               </div>
             </div>
 
-            <div className="mt-5 divide-y divide-black/6">
+            <motion.div
+              variants={staggerContainer}
+              className="mt-5 divide-y divide-black/6"
+            >
               {dayNames.map((day, index) => {
                 const hours = business.hours.find(
                   (item) => item.dayOfWeek === index + 1,
                 );
 
                 return (
-                  <div
+                  <motion.div
                     key={day}
+                    variants={springItem as Variants}
                     className="flex items-center justify-between gap-3 py-3.5"
                   >
                     <span className="text-xs font-bold text-black/60 sm:text-sm">
@@ -250,13 +288,13 @@ export default function BusinessDetails({ business }: BusinessDetailsProps) {
                         Not available
                       </span>
                     )}
-                  </div>
+                  </motion.div>
                 );
               })}
-            </div>
-          </aside>
-        </div>
-      </div>
-    </main>
+            </motion.div>
+          </motion.aside>
+        </motion.div>
+      </motion.div>
+    </motion.main>
   );
 }

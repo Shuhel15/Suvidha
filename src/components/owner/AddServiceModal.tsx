@@ -5,6 +5,7 @@ import { useState } from "react";
 import { X, IndianRupee, Clock, Scissors, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 
 type Props = {
   businessId: string;
@@ -112,11 +113,20 @@ export default function AddServiceModal({
   };
 
   return createPortal(
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
       className="fixed inset-0 z-9999 flex items-center justify-center bg-[#2b1712]/55 px-4 py-6 backdrop-blur-sm"
       onClick={onCloseAction}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-service-title"
         className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-black/5 bg-[#fffdf8] p-6 shadow-[0_24px_80px_rgba(43,23,18,0.25)] sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
@@ -137,7 +147,10 @@ export default function AddServiceModal({
             <Sparkles size={12} />
             Add to your menu
           </div>
-          <h2 className="text-2xl font-black tracking-tight text-gray-900">
+          <h2
+            id="add-service-title"
+            className="text-2xl font-black tracking-tight text-gray-900"
+          >
             Add New Service
           </h2>
           <p className="mt-2 text-sm leading-6 text-gray-500">
@@ -232,8 +245,8 @@ export default function AddServiceModal({
             {isLoading ? "Creating..." : "Create Service"}
           </button>
         </form>
-      </div>
-    </div>,
+      </motion.div>
+    </motion.div>,
     document.body,
   );
 }

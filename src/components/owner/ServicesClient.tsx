@@ -16,6 +16,8 @@ import EditServiceModal from "@/components/owner/EditServiceModal";
 import DeleteServiceModal from "@/components/owner/DeleteServiceModal";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { motion, type Variants } from "framer-motion";
+import { staggerContainer, springItem } from "@/components/layout/animation";
 
 type Service = {
   id: string;
@@ -95,10 +97,24 @@ export default function ServicesClient({ businessId, services }: Props) {
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl space-y-7 px-3 sm:px-0">
-        <div className="overflow-hidden rounded-4xl border border-black/5 bg-white/60 shadow-[0_20px_60px_rgba(80,45,20,0.06)] backdrop-blur-sm">
-          <div className="flex flex-col justify-between gap-6 p-5 sm:gap-7 sm:p-8 lg:flex-row lg:items-end">
+    <motion.div
+      initial="hidden"
+      animate="show"
+      variants={staggerContainer}
+      className="min-h-screen"
+    >
+      <motion.div
+        variants={staggerContainer}
+        className="mx-auto max-w-7xl space-y-7 px-3 sm:px-0"
+      >
+        <motion.div
+          variants={staggerContainer}
+          className="overflow-hidden rounded-4xl border border-black/5 bg-white/60 shadow-[0_20px_60px_rgba(80,45,20,0.06)] backdrop-blur-sm"
+        >
+          <motion.div
+            variants={springItem as Variants}
+            className="flex flex-col justify-between gap-6 p-5 sm:gap-7 sm:p-8 lg:flex-row lg:items-end"
+          >
             <div className="min-w-0">
               <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-[#B11226]/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#B11226] shadow-inner shadow-black/10 sm:tracking-[0.2em]">
                 <Sparkles size={13} />
@@ -148,18 +164,27 @@ export default function ServicesClient({ businessId, services }: Props) {
               />
               Add Service
             </button>
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-2 border-t border-black/5 bg-[#F5EBD0]/35 sm:grid-cols-3">
-            <div className="px-4 py-4 sm:px-8">
+          <motion.div
+            variants={staggerContainer}
+            className="grid grid-cols-2 border-t border-black/5 bg-[#F5EBD0]/35 sm:grid-cols-3"
+          >
+            <motion.div
+              variants={springItem as Variants}
+              className="px-4 py-4 sm:px-8"
+            >
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/40">
                 Total services
               </p>
               <p className="mt-1 text-2xl font-black tracking-tight text-gray-900">
                 {services.length}
               </p>
-            </div>
-            <div className="border-l border-black/5 px-4 py-4 sm:border-l sm:px-8">
+            </motion.div>
+            <motion.div
+              variants={springItem as Variants}
+              className="border-l border-black/5 px-4 py-4 sm:border-l sm:px-8"
+            >
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/40">
                 Visible to customers
               </p>
@@ -167,20 +192,26 @@ export default function ServicesClient({ businessId, services }: Props) {
                 <CheckCircle2 size={20} />
                 {activeServices}
               </p>
-            </div>
-            <div className="col-span-2 border-t border-black/5 px-4 py-4 sm:col-span-1 sm:border-l sm:border-t-0 sm:px-8">
+            </motion.div>
+            <motion.div
+              variants={springItem as Variants}
+              className="col-span-2 border-t border-black/5 px-4 py-4 sm:col-span-1 sm:border-l sm:border-t-0 sm:px-8"
+            >
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/40">
                 Menu tip
               </p>
               <p className="mt-1 text-sm font-semibold text-[#B11226]">
                 Clear names convert better
               </p>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </motion.div>
+        </motion.div>
 
         {services.length === 0 ? (
-          <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-[#B11226]/25 bg-white/45 px-6 text-center shadow-[0_12px_35px_rgba(80,45,20,0.04)]">
+          <motion.div
+            variants={springItem as Variants}
+            className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-[#B11226]/25 bg-white/45 px-6 text-center shadow-[0_12px_35px_rgba(80,45,20,0.04)]"
+          >
             <div className="mb-5 rounded-2xl bg-[#B11226]/10 p-5 text-[#B11226] shadow-inner shadow-black/10">
               <Scissors size={32} className="text-[#B11226]" />
             </div>
@@ -201,12 +232,16 @@ export default function ServicesClient({ businessId, services }: Props) {
               <Plus size={18} />
               Add Your First Service
             </button>
-          </div>
+          </motion.div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <motion.div
+            variants={staggerContainer}
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {services.map((service) => (
-              <div
+              <motion.div
                 key={service.id}
+                variants={springItem as Variants}
                 className="group relative flex flex-col overflow-hidden rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#B11226]/25 hover:shadow-[0_18px_40px_rgba(80,45,20,0.1)] sm:p-6"
               >
                 <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
@@ -285,11 +320,11 @@ export default function ServicesClient({ businessId, services }: Props) {
                     <Trash size={17} />
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
-      </div>
+      </motion.div>
       {/* Add Service Modal */}
       <AddServiceModal
         businessId={businessId}
@@ -315,6 +350,6 @@ export default function ServicesClient({ businessId, services }: Props) {
           onCloseAction={() => setServiceToDelete(null)}
         />
       )}
-    </div>
+    </motion.div>
   );
 }
