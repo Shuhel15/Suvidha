@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { updateRepairJobSchema } from "@/validations/repair.validation";
+import { sendRepairReadyEmail } from "@/lib/mailer";
 
 export async function GET(request: Request) {
   try {
@@ -189,6 +190,7 @@ export async function PATCH(request: Request) {
             id: true,
             name: true,
             phone: true,
+            email: true,
           },
         },
         service: {
@@ -197,8 +199,25 @@ export async function PATCH(request: Request) {
             name: true,
           },
         },
+        business: {
+          select: {
+            name: true,
+          },
+        },
       },
     });
+
+    if (status === "READY_FOR_PICKUP" && updatedJob?.customer.email) {
+      try {
+        await sendRepairReadyEmail({
+          email: updatedJob.customer.email,
+          customerName: updatedJob.customer.name,
+          businessName: updatedJob.business.name,
+        });
+      } catch (emailError) {
+        console.error("Repair ready email failed:", emailError);
+      }
+    }
 
     return NextResponse.json({
       success: true,

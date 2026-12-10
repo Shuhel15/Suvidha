@@ -3,7 +3,6 @@ import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createRepairJobSchema } from "@/validations/repair.validation";
 
-
 export async function POST(request: Request) {
   try {
     const { session, response } = await requireRole("CUSTOMER");
@@ -132,8 +131,6 @@ export async function POST(request: Request) {
   }
 }
 
-
-
 export async function GET() {
   try {
     // 1. Verify customer authentication
@@ -195,3 +192,64 @@ export async function GET() {
   }
 }
 
+export async function DELETE(request: Request) {
+  try {
+    const { session, response } = await requireRole("CUSTOMER");
+
+    if (response) return response;
+
+    const { searchParams } = new URL(request.url);
+    const repairJobId = searchParams.get("repairJobId");
+
+    if (!repairJobId) {
+      return NextResponse.json(
+        { success: false, message: "Repair job ID is required." },
+        { status: 400 },
+      );
+    }
+
+    const repairJob = await prisma.repairJob.findFirst({
+      where: {
+        id: repairJobId,
+        customerId: session.user.id,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!repairJob) {
+      return NextResponse.json(
+        { success: false, message: "Repair job not found." },
+        { status: 404 },
+      );
+    }
+
+    if (repairJob.status !== "COLLECTED" && repairJob.status !== "CANCELLED") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Only collected repair jobs can be deleted.",
+        },
+        { status: 400 },
+      );
+    }
+
+    await prisma.repairJob.delete({
+      where: { id: repairJob.id },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Repair record deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete repair job error:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Something went wrong." },
+      { status: 500 },
+    );
+  }
+}

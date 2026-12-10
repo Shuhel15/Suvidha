@@ -4,7 +4,6 @@ import { queueTokenSchema } from "@/validations/queue.validation";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 
-
 export async function POST(request: Request) {
   try {
     const { session, response } = await requireRole("CUSTOMER");
@@ -207,9 +206,7 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-
   } catch (error) {
-
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
@@ -223,7 +220,6 @@ export async function POST(request: Request) {
       );
     }
 
-
     console.error("Queue API error:", error);
 
     return NextResponse.json(
@@ -233,3 +229,65 @@ export async function POST(request: Request) {
   }
 }
 
+//Delete service from queue
+export async function DELETE(request: Request) {
+  try {
+    const { session, response } = await requireRole("CUSTOMER");
+
+    if (response) return response;
+
+    const { searchParams } = new URL(request.url);
+    const tokenId = searchParams.get("tokenId");
+
+    if (!tokenId) {
+      return NextResponse.json(
+        { success: false, message: "Token ID is required." },
+        { status: 400 },
+      );
+    }
+
+    const token = await prisma.queueToken.findFirst({
+      where: {
+        id: tokenId,
+        customerId: session.user.id,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!token) {
+      return NextResponse.json(
+        { success: false, message: "Queue token not found." },
+        { status: 404 },
+      );
+    }
+
+    if (token.status !== "COMPLETED" && token.status !== "CANCELLED") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Only completed services can be deleted.",
+        },
+        { status: 400 },
+      );
+    }
+
+    await prisma.queueToken.delete({
+      where: { id: token.id },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Completed service deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete queue token error:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Something went wrong." },
+      { status: 500 },
+    );
+  }
+}

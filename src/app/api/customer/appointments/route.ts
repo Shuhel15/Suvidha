@@ -253,7 +253,6 @@ export async function POST(request: Request) {
   }
 }
 
-
 // GET
 export async function GET() {
   try {
@@ -275,7 +274,7 @@ export async function GET() {
         },
       },
       orderBy: {
-        appointmentDate: "desc",
+        createdAt: "desc",
       },
     });
 
@@ -339,9 +338,11 @@ export async function GET() {
     };
 
     const appointmentsWithQueue = appointments.map((appointment) => {
-      if (!activeStatuses.includes(
-        appointment.status as (typeof activeStatuses)[number],
-      )) {
+      if (
+        !activeStatuses.includes(
+          appointment.status as (typeof activeStatuses)[number],
+        )
+      ) {
         return {
           ...appointment,
           queuePosition: null,
@@ -406,3 +407,67 @@ export async function GET() {
   }
 }
 
+export async function DELETE(request: Request) {
+  try {
+    const { session, response } = await requireRole("CUSTOMER");
+
+    if (response) return response;
+
+    const { searchParams } = new URL(request.url);
+    const appointmentId = searchParams.get("appointmentId");
+
+    if (!appointmentId) {
+      return NextResponse.json(
+        { success: false, message: "Appointment ID is required." },
+        { status: 400 },
+      );
+    }
+
+    const appointment = await prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        customerId: session.user.id,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!appointment) {
+      return NextResponse.json(
+        { success: false, message: "Appointment not found." },
+        { status: 404 },
+      );
+    }
+
+    if (
+  appointment.status !== "COMPLETED" &&
+  appointment.status !== "CANCELLED"
+) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Only completed appointments can be deleted.",
+        },
+        { status: 400 },
+      );
+    }
+
+    await prisma.appointment.delete({
+      where: { id: appointment.id },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Completed appointment deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete appointment error:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Something went wrong." },
+      { status: 500 },
+    );
+  }
+}

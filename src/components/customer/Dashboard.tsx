@@ -14,6 +14,7 @@ import {
   Users,
   Wrench,
   X,
+  Trash2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -84,6 +85,7 @@ type RepairJob = {
 
 type ClinicAppointment = {
   id: string;
+  createdAt: string;
   appointmentDate: string;
   startTime: string;
   endTime: string;
@@ -193,6 +195,7 @@ export default function CustomerDashboardComp() {
   >([]);
   const [clinicLoading, setClinicLoading] = useState(true);
   const [clinicError, setClinicError] = useState("");
+  const [deletingRecordId, setDeletingRecordId] = useState<string | null>(null);
 
   const { data: session } = useSession();
 
@@ -360,6 +363,46 @@ export default function CustomerDashboardComp() {
 
   const allBookings = [...activeTokens, ...pastTokens];
 
+  const sortedBookings = [
+    ...allBookings.map((booking) => ({
+      type: "BOOKING" as const,
+      createdAt: booking.createdAt,
+      data: booking,
+    })),
+
+    ...clinicAppointments.map((appointment) => ({
+      type: "CLINIC" as const,
+      createdAt: appointment.createdAt,
+      data: appointment,
+    })),
+
+    ...repairJobs.map((job) => ({
+      type: "REPAIR" as const,
+      createdAt: job.createdAt,
+      data: job,
+    })),
+  ].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+
+  const filteredSortedBookings = sortedBookings.filter((item) => {
+    if (selectedCategory === "ALL") return true;
+
+    if (item.type === "BOOKING") {
+      return item.data.session.business.category === selectedCategory;
+    }
+
+    if (item.type === "CLINIC") {
+      return selectedCategory === "CLINIC";
+    }
+
+    if (item.type === "REPAIR") {
+      return selectedCategory === "REPAIR";
+    }
+
+    return false;
+  });
+
   // Filter bookings based on selected category
   const filteredBookings =
     selectedCategory === "ALL"
@@ -438,6 +481,7 @@ export default function CustomerDashboardComp() {
     }
   };
 
+
   const handleCancelClinicAppointment = async (appointmentId: string) => {
     if (
       !selectedClinicAppointment ||
@@ -486,10 +530,70 @@ export default function CustomerDashboardComp() {
     }
   };
 
+  const handleDeleteRecord = async (
+  type: "SALON" | "CLINIC" | "REPAIR",
+  id: string,
+) => {
+  if (deletingRecordId) return;
+
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this completed service?",
+  );
+
+  if (!confirmed) return;
+
+  const endpoints = {
+    SALON: `/api/customer/queue?tokenId=${id}`,
+    CLINIC: `/api/customer/appointments?appointmentId=${id}`,
+    REPAIR: `/api/customer/repairs?repairJobId=${id}`,
+  };
+
+  try {
+    setDeletingRecordId(id);
+
+    const response = await fetch(endpoints[type], {
+      method: "DELETE",
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to delete record.");
+    }
+
+    if (type === "SALON") {
+      setActiveTokens((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+      setPastTokens((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+    }
+
+    if (type === "CLINIC") {
+      setClinicAppointments((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+    }
+
+    if (type === "REPAIR") {
+      setRepairJobs((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+    }
+  } catch (error) {
+    window.alert(
+      error instanceof Error ? error.message : "Something went wrong.",
+    );
+  } finally {
+    setDeletingRecordId(null);
+  }
+};
+
   return (
     <>
       <section className="relative isolate min-h-screen mt-25 ">
-        <div className="mx-auto max-w-7xl space-y-10">
+        <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
           <header className="relative overflow-hidden rounded-4xl border border-[#B11226]/10 bg-white/85 p-6 shadow-[0_20px_55px_rgba(84,46,16,0.08)] sm:p-9">
             <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full border-30 border-white/35" />
             <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
@@ -515,7 +619,7 @@ export default function CustomerDashboardComp() {
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#B11226]/15 bg-white/75 px-4 py-3 text-sm font-bold text-[#8f0e1e] shadow-sm hover:border-[#B11226]/30 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2 active:scale-95 hover:scale-103 duration-200 transition-all"
               >
                 <LogOut size={17} />
-                Sign out
+                Log Out
               </button>
             </div>
           </header>
@@ -682,438 +786,497 @@ export default function CustomerDashboardComp() {
                         {repairError}
                       </div>
                     )}
-                  {filteredBookings.map((booking) => (
-                    <div
-                      key={booking.id}
-                      onClick={() => {
-                        if (booking.session.business.category === "SALON") {
-                          setSelectedBooking(booking);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          booking.session.business.category === "SALON" &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          setSelectedBooking(booking);
-                        }
-                      }}
-                      role={
-                        booking.session.business.category === "SALON"
-                          ? "button"
-                          : undefined
-                      }
-                      tabIndex={
-                        booking.session.business.category === "SALON" ? 0 : -1
-                      }
-                      aria-label={
-                        booking.session.business.category === "SALON"
-                          ? `View queue details for ${booking.session.business.name}`
-                          : undefined
-                      }
-                      className={`group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${
-                        booking.session.business.category === "SALON"
-                          ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
-                          : ""
-                      }`}
-                    >
-                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+                  {filteredSortedBookings.map((item) => {
+                    if (item.type === "BOOKING") {
+                      const booking = item.data;
 
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
-                            {booking.session.business.category === "SALON" ? (
-                              <Scissors size={21} />
-                            ) : (
-                              <Stethoscope size={21} />
-                            )}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
-                              {booking.session.business.category} booking
-                            </p>
-                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
-                              {booking.session.business.name}
-                            </h3>
-                            <p className="mt-0.5 truncate text-sm text-gray-500">
-                              {booking.service.name}
-                            </p>
-                          </div>
-                        </div>
-
-                        <span
-                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                            statusStyles[booking.status]
+                      return (
+                        <div
+                          key={booking.id}
+                          onClick={() => {
+                            if (booking.session.business.category === "SALON") {
+                              setSelectedBooking(booking);
+                            }
+                          }}
+                          onKeyDown={(event) => {
+                            if (
+                              booking.session.business.category === "SALON" &&
+                              (event.key === "Enter" || event.key === " ")
+                            ) {
+                              event.preventDefault();
+                              setSelectedBooking(booking);
+                            }
+                          }}
+                          role={
+                            booking.session.business.category === "SALON"
+                              ? "button"
+                              : undefined
+                          }
+                          tabIndex={
+                            booking.session.business.category === "SALON"
+                              ? 0
+                              : -1
+                          }
+                          aria-label={
+                            booking.session.business.category === "SALON"
+                              ? `View queue details for ${booking.session.business.name}`
+                              : undefined
+                          }
+                          className={`group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${
+                            booking.session.business.category === "SALON"
+                              ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                              : ""
                           }`}
                         >
-                          {booking.status.replace("_", " ")}
-                        </span>
-                      </div>
+                          <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
 
-                      <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
-                            Your queue token
-                          </p>
-                          <p className="mt-0.5 text-xs font-semibold text-black/55">
-                            Keep this number for your visit
-                          </p>
-                        </div>
-                        <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
-                          #{booking.tokenNumber}
-                        </span>
-                      </div>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                                {booking.session.business.category ===
+                                "SALON" ? (
+                                  <Scissors size={21} />
+                                ) : (
+                                  <Stethoscope size={21} />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                                  {booking.session.business.category} booking
+                                </p>
+                                <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                                  {booking.session.business.name}
+                                </h3>
+                                <p className="mt-0.5 truncate text-sm text-gray-500">
+                                  {booking.service.name}
+                                </p>
+                              </div>
+                            </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Duration
-                          </p>
-                          <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
-                            <Clock3
-                              size={14}
-                              className="shrink-0 text-[#B11226]"
-                            />
-                            <span className="truncate">
-                              {booking.service.duration} min
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span
+                                className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${statusStyles[booking.status]}`}
+                              >
+                                {booking.status.replace("_", " ")}
+                              </span>
+
+                              {(booking.status === "COMPLETED" ||
+                                booking.status === "CANCELLED") && (
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    handleDeleteRecord("SALON", booking.id);
+                                  }}
+                                  disabled={deletingRecordId === booking.id}
+                                  aria-label="Delete completed salon service"
+                                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
+                            <div>
+                              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+                                Your queue token
+                              </p>
+                              <p className="mt-0.5 text-xs font-semibold text-black/55">
+                                Keep this number for your visit
+                              </p>
+                            </div>
+                            <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
+                              #{booking.tokenNumber}
                             </span>
-                          </p>
+                          </div>
+
+                          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                                Duration
+                              </p>
+                              <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
+                                <Clock3
+                                  size={14}
+                                  className="shrink-0 text-[#B11226]"
+                                />
+                                <span className="truncate">
+                                  {booking.service.duration} min
+                                </span>
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                                Appointment
+                              </p>
+                              <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                                <CalendarDays
+                                  size={14}
+                                  className="shrink-0 text-[#B11226]"
+                                />
+                                {new Date(
+                                  booking.session.date,
+                                ).toLocaleDateString("en-IN")}
+                              </p>
+                            </div>
+                            <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
+                              <MapPin
+                                size={15}
+                                className="shrink-0 text-[#B11226]"
+                              />
+                              <span className="truncate">
+                                {booking.session.business.locations[0]?.area
+                                  ? `${booking.session.business.locations[0].area}, `
+                                  : ""}
+                                {booking.session.business.locations[0]?.city ||
+                                  booking.session.business.locations[0]
+                                    ?.addressLine}
+                              </span>
+                            </p>
+                          </div>
+
+                          {booking.session.business.category === "SALON" && (
+                            <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-semibold text-black/50">
+                              <span>Check your place in the live queue</span>
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-1.5 font-bold text-[#B11226] transition-colors group-hover:bg-[#F5EBD0]">
+                                View queue
+                                <ArrowRight
+                                  size={14}
+                                  className="transition-transform group-hover:translate-x-1"
+                                />
+                              </span>
+                            </div>
+                          )}
                         </div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Appointment
-                          </p>
-                          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
-                            <CalendarDays
-                              size={14}
-                              className="shrink-0 text-[#B11226]"
-                            />
-                            {new Date(booking.session.date).toLocaleDateString(
-                              "en-IN",
+                      );
+                    }
+
+                    if (item.type === "CLINIC") {
+                      const appointment = item.data;
+
+                      return (
+                        <div
+                          key={appointment.id}
+                          className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
+                        >
+                          <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                                <Stethoscope size={21} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                                  Clinic appointment
+                                </p>
+                                <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                                  {appointment.business.name}
+                                </h3>
+                                <p className="mt-0.5 truncate text-sm text-gray-500">
+                                  {appointment.service.name}
+                                </p>
+                              </div>
+                            </div>
+
+<div className="flex shrink-0 items-center gap-2">
+  <span
+    className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${clinicAppointmentStatusStyles[appointment.status]}`}
+  >
+    {appointment.status.replace("_", " ")}
+  </span>
+
+  {(appointment.status === "COMPLETED" ||
+    appointment.status === "CANCELLED") && (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        handleDeleteRecord("CLINIC", appointment.id);
+      }}
+      disabled={deletingRecordId === appointment.id}
+      aria-label="Delete completed clinic appointment"
+      className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+    >
+      <Trash2 size={16} />
+    </button>
+  )}
+</div>
+                          </div>
+
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 text-[#B11226] shadow-sm">
+                                <CalendarDays size={17} />
+                              </span>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+                                  Appointment
+                                </p>
+                                <p className="mt-0.5 text-sm font-bold text-[#3d2824]">
+                                  {new Date(
+                                    appointment.appointmentDate,
+                                  ).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  })}
+                                </p>
+                              </div>
+                            </div>
+                            <p className="inline-flex items-center gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-bold text-[#3d2824] shadow-sm">
+                              <Clock3 size={15} className="text-[#B11226]" />
+                              {appointment.startTime} - {appointment.endTime}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex min-w-0 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5EBD0]/70 text-[#B11226]">
+                              <Users size={16} />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                                Doctor
+                              </p>
+                              <p className="mt-0.5 truncate text-sm font-semibold text-gray-800">
+                                {appointment.doctor.name}
+                                <span className="font-normal text-gray-500">
+                                  {" "}
+                                  · {appointment.doctor.specialization}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/6 pt-3">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-black/50">
+                              <span>{appointment.service.duration} min</span>
+                              <span>₹{appointment.service.price}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setClinicCancelError("");
+                                setSelectedClinicAppointment(appointment);
+                              }}
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-2 text-xs font-bold text-[#B11226] transition-colors hover:bg-[#F5EBD0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                            >
+                              View details
+                              <ArrowRight
+                                size={14}
+                                className="transition-transform group-hover:translate-x-1"
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const job = item.data;
+                    const currentProgress = getRepairProgress(job.status);
+
+                    return (
+                      <div
+                        key={job.id}
+                        className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
+                      >
+                        <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
+
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
+                              <Wrench size={21} />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
+                                Repair booking
+                              </p>
+                              <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
+                                {job.business.name}
+                              </h3>
+                              <p className="mt-0.5 truncate text-sm text-gray-500">
+                                {job.service?.name || "Repair Service"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span
+                              className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                                repairCardStatusStyles[job.status]
+                              }`}
+                            >
+                              {job.status.replaceAll("_", " ")}
+                            </span>
+                            {(job.status === "COLLECTED" ||
+                              job.status === "CANCELLED") && (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  handleDeleteRecord("REPAIR", job.id);
+                                }}
+                                disabled={deletingRecordId === job.id}
+                                aria-label="Delete collected repair"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                <Trash2 size={16} />
+                              </button>
                             )}
-                          </p>
-                        </div>
-                        <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
-                          <MapPin
-                            size={15}
-                            className="shrink-0 text-[#B11226]"
-                          />
-                          <span className="truncate">
-                            {booking.session.business.locations[0]?.area
-                              ? `${booking.session.business.locations[0].area}, `
-                              : ""}
-                            {booking.session.business.locations[0]?.city ||
-                              booking.session.business.locations[0]
-                                ?.addressLine}
-                          </span>
-                        </p>
-                      </div>
-
-                      {booking.session.business.category === "SALON" && (
-                        <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-semibold text-black/50">
-                          <span>Check your place in the live queue</span>
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-1.5 font-bold text-[#B11226] transition-colors group-hover:bg-[#F5EBD0]">
-                            View queue
-                            <ArrowRight
-                              size={14}
-                              className="transition-transform group-hover:translate-x-1"
-                            />
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-
-                  {/* Clinic Booking Cards  */}
-                  {filteredClinicAppointments.map((appointment) => (
-                    <div
-                      key={appointment.id}
-                      className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
-                    >
-                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
-
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
-                            <Stethoscope size={21} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
-                              Clinic appointment
-                            </p>
-                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
-                              {appointment.business.name}
-                            </h3>
-                            <p className="mt-0.5 truncate text-sm text-gray-500">
-                              {appointment.service.name}
-                            </p>
                           </div>
                         </div>
 
-                        <span
-                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${clinicAppointmentStatusStyles[appointment.status]}`}
-                        >
-                          {appointment.status.replace("_", " ")}
-                        </span>
-                      </div>
-
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 text-[#B11226] shadow-sm">
-                            <CalendarDays size={17} />
-                          </span>
+                        <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
                           <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
-                              Appointment
+                              Repair job
                             </p>
-                            <p className="mt-0.5 text-sm font-bold text-[#3d2824]">
-                              {new Date(
-                                appointment.appointmentDate,
-                              ).toLocaleDateString("en-IN", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
+                            <p className="mt-0.5 text-xs font-semibold text-black/55">
+                              Keep this number for reference
                             </p>
                           </div>
-                        </div>
-                        <p className="inline-flex items-center gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-bold text-[#3d2824] shadow-sm">
-                          <Clock3 size={15} className="text-[#B11226]" />
-                          {appointment.startTime} - {appointment.endTime}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex min-w-0 items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5EBD0]/70 text-[#B11226]">
-                          <Users size={16} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Doctor
-                          </p>
-                          <p className="mt-0.5 truncate text-sm font-semibold text-gray-800">
-                            {appointment.doctor.name}
-                            <span className="font-normal text-gray-500">
-                              {" "}
-                              · {appointment.doctor.specialization}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/6 pt-3">
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-black/50">
-                          <span>{appointment.service.duration} min</span>
-                          <span>₹{appointment.service.price}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setClinicCancelError("");
-                            setSelectedClinicAppointment(appointment);
-                          }}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F5EBD0]/65 px-3 py-2 text-xs font-bold text-[#B11226] transition-colors hover:bg-[#F5EBD0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
-                        >
-                          View details
-                          <ArrowRight
-                            size={14}
-                            className="transition-transform group-hover:translate-x-1"
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Repair Booking Cards */}
-                  {filteredRepairJobs.map((job) => (
-                    <div
-                      key={job.id}
-                      className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
-                    >
-                      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
-
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
-                            <Wrench size={21} />
+                          <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
+                            #{job.jobNumber}
                           </span>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-black/40">
-                              Repair booking
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                              Item
                             </p>
-                            <h3 className="mt-1 truncate text-base font-black text-[#3d2824]">
-                              {job.business.name}
-                            </h3>
-                            <p className="mt-0.5 truncate text-sm text-gray-500">
-                              {job.service?.name || "Repair Service"}
+                            <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
+                              <Wrench
+                                size={14}
+                                className="shrink-0 text-[#B11226]"
+                              />
+                              <span className="truncate">
+                                {job.itemName ||
+                                  job.service?.name ||
+                                  "Repair item"}
+                              </span>
                             </p>
                           </div>
-                        </div>
-
-                        <span
-                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                            repairCardStatusStyles[job.status]
-                          }`}
-                        >
-                          {job.status.replaceAll("_", " ")}
-                        </span>
-                      </div>
-
-                      <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
-                            Repair job
-                          </p>
-                          <p className="mt-0.5 text-xs font-semibold text-black/55">
-                            Keep this number for reference
-                          </p>
-                        </div>
-                        <span className="rounded-lg bg-white/80 px-3 py-1.5 text-lg font-black tabular-nums text-[#B11226] shadow-sm">
-                          #{job.jobNumber}
-                        </span>
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F5EBD0]/25 p-3.5 text-xs text-gray-600">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Item
-                          </p>
-                          <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
-                            <Wrench
-                              size={14}
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                              Booked
+                            </p>
+                            <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                              <CalendarDays
+                                size={14}
+                                className="shrink-0 text-[#B11226]"
+                              />
+                              {new Date(job.createdAt).toLocaleDateString(
+                                "en-IN",
+                              )}
+                            </p>
+                          </div>
+                          <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
+                            <MapPin
+                              size={15}
                               className="shrink-0 text-[#B11226]"
                             />
                             <span className="truncate">
-                              {job.itemName ||
-                                job.service?.name ||
-                                "Repair item"}
+                              {job.business.locations[0]?.area
+                                ? `${job.business.locations[0].area}, `
+                                : ""}
+                              {job.business.locations[0]?.city ||
+                                job.business.locations[0]?.addressLine}
                             </span>
                           </p>
                         </div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Booked
-                          </p>
-                          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-gray-800">
-                            <CalendarDays
-                              size={14}
-                              className="shrink-0 text-[#B11226]"
-                            />
-                            {new Date(job.createdAt).toLocaleDateString(
-                              "en-IN",
-                            )}
-                          </p>
-                        </div>
-                        <p className="col-span-2 flex min-w-0 items-center gap-2 border-t border-black/5 pt-3">
-                          <MapPin
-                            size={15}
-                            className="shrink-0 text-[#B11226]"
-                          />
-                          <span className="truncate">
-                            {job.business.locations[0]?.area
-                              ? `${job.business.locations[0].area}, `
-                              : ""}
-                            {job.business.locations[0]?.city ||
-                              job.business.locations[0]?.addressLine}
-                          </span>
-                        </p>
-                      </div>
 
-                      {job.issue && (
-                        <div className="mt-3 rounded-xl border border-black/5 bg-white px-3.5 py-3">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
-                            Reported issue
-                          </p>
-                          <p className="mt-1 line-clamp-2 text-sm leading-5 text-gray-700">
-                            {job.issue}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Repair Progress */}
-                      {job.status === "CANCELLED" ? (
-                        <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-semibold text-rose-800">
-                          <X size={16} className="shrink-0" />
-                          This repair job has been cancelled.
-                        </div>
-                      ) : (
-                        <div className="mt-5 rounded-2xl border border-black/5 bg-gray-50/70 p-4">
-                          <div className="mb-4 flex items-center justify-between gap-3">
-                            <p className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
-                              Repair progress
+                        {job.issue && (
+                          <div className="mt-3 rounded-xl border border-black/5 bg-white px-3.5 py-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-black/40">
+                              Reported issue
                             </p>
-                            <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#B11226] shadow-sm">
-                              Step {getRepairProgress(job.status) + 1} of{" "}
-                              {repairStatusSteps.length}
-                            </span>
+                            <p className="mt-1 line-clamp-2 text-sm leading-5 text-gray-700">
+                              {job.issue}
+                            </p>
                           </div>
+                        )}
 
-                          <div className="relative space-y-4">
-                            {repairStatusSteps.map((step, index) => {
-                              const currentProgress = getRepairProgress(
-                                job.status,
-                              );
-                              const isCompleted = index < currentProgress;
-                              const isCurrent = index === currentProgress;
-                              const isLast =
-                                index === repairStatusSteps.length - 1;
+                        {job.status === "CANCELLED" ? (
+                          <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-semibold text-rose-800">
+                            <X size={16} className="shrink-0" />
+                            This repair job has been cancelled.
+                          </div>
+                        ) : (
+                          <div className="mt-5 rounded-2xl border border-[#B11226]/10 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0]/45 p-4">
+                            <div className="flex items-center justify-between gap-3">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-[#3d2824]">
+                                Repair progress
+                              </p>
+                              <span className="rounded-full border border-[#B11226]/10 bg-white/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#B11226] shadow-sm">
+                                Step {currentProgress + 1} of{" "}
+                                {repairStatusSteps.length}
+                              </span>
+                            </div>
 
-                              return (
+                            <div
+                              className="relative mt-5"
+                              role="progressbar"
+                              aria-label="Repair progress"
+                              aria-valuemin={1}
+                              aria-valuemax={repairStatusSteps.length}
+                              aria-valuenow={currentProgress + 1}
+                            >
+                              <div className="absolute left-[10%] right-[10%] top-3 h-1 rounded-full bg-black/10">
                                 <div
-                                  key={step.status}
-                                  className="relative flex min-h-6 items-center gap-3"
-                                >
-                                  {!isLast && (
-                                    <div
-                                      className={`absolute left-2.75 top-6 h-7 w-0.5 ${
-                                        isCompleted
-                                          ? "bg-[#B11226]"
-                                          : "bg-gray-200"
-                                      }`}
-                                    />
-                                  )}
+                                  className="h-full rounded-full bg-linear-to-r from-[#B11226] to-[#D49A3A] transition-[width]"
+                                  style={{
+                                    width: `${(currentProgress / (repairStatusSteps.length - 1)) * 100}%`,
+                                  }}
+                                />
+                              </div>
+                              <ol className="relative grid grid-cols-5 gap-1">
+                                {repairStatusSteps.map((step, index) => {
+                                  const isCompleted = index < currentProgress;
+                                  const isCurrent = index === currentProgress;
 
-                                  <div
-                                    className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                      isCompleted
-                                        ? "bg-[#B11226] text-white"
-                                        : isCurrent
-                                          ? "bg-[#B11226] text-white ring-4 ring-[#B11226]/10"
-                                          : "border border-gray-300 bg-white text-gray-400"
-                                    }`}
-                                  >
-                                    {isCompleted ? "✓" : index + 1}
-                                  </div>
+                                  return (
+                                    <li
+                                      key={step.status}
+                                      className="flex min-w-0 flex-col items-center gap-2 text-center"
+                                    >
+                                      <div
+                                        className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-extrabold shadow-sm ${
+                                          isCompleted
+                                            ? "border-[#B11226] bg-[#B11226] text-white"
+                                            : isCurrent
+                                              ? "border-[#B11226] bg-white text-[#B11226] ring-4 ring-[#B11226]/10"
+                                              : "border-gray-300 bg-white text-gray-400"
+                                        }`}
+                                      >
+                                        {isCompleted ? "✓" : index + 1}
+                                      </div>
 
-                                  <span
-                                    aria-current={
-                                      isCurrent ? "step" : undefined
-                                    }
-                                    className={`text-sm ${
-                                      isCurrent
-                                        ? "font-extrabold text-[#B11226]"
-                                        : isCompleted
-                                          ? "font-semibold text-gray-700"
-                                          : "text-gray-400"
-                                    }`}
-                                  >
-                                    {step.label}
-                                  </span>
-
-                                  {isCurrent && (
-                                    <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-[#B11226]">
-                                      Current
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
+                                      <span
+                                        aria-current={
+                                          isCurrent ? "step" : undefined
+                                        }
+                                        className={`text-[9px] leading-3 sm:text-[10px] sm:leading-4 ${
+                                          isCurrent
+                                            ? "font-extrabold text-[#B11226]"
+                                            : isCompleted
+                                              ? "font-semibold text-gray-600"
+                                              : "text-gray-400"
+                                        }`}
+                                      >
+                                        {step.label}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
+                              </ol>
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -12,6 +12,7 @@ import {
   Plus,
   Tag,
   Stethoscope,
+  Wrench,
 } from "lucide-react";
 import { staggerContainer, springItem } from "../layout/animation";
 import { motion, type Variants } from "framer-motion";
@@ -144,6 +145,19 @@ export default function BusinessDetails({ business }: Props) {
                   className="shrink-0 transition-transform group-hover:scale-105"
                 />
                 Manage Clinic
+              </Link>
+            )}
+
+            {business.category === "REPAIR" && (
+              <Link
+                href={`/owner/businesses/${business.id}/repairs`}
+                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-[#F5EBD0]/45 px-4 py-3 font-semibold text-[#8f0e1e] transition hover:-translate-y-0.5 hover:border-[#B11226]/40 hover:bg-[#F5EBD0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+              >
+                <Wrench
+                  size={17}
+                  className="shrink-0 transition-transform group-hover:scale-105"
+                />
+                Manage Repairs
               </Link>
             )}
 
