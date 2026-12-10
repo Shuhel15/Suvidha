@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { staggerContainer, springItem } from "../layout/animation";
 
 type QueueToken = {
   id: string;
@@ -56,12 +58,12 @@ type RepairJob = {
   id: string;
   jobNumber: number;
   status:
-    | "RECEIVED"
-    | "DIAGNOSING"
-    | "IN_REPAIR"
-    | "READY_FOR_PICKUP"
-    | "COLLECTED"
-    | "CANCELLED";
+  | "RECEIVED"
+  | "DIAGNOSING"
+  | "IN_REPAIR"
+  | "READY_FOR_PICKUP"
+  | "COLLECTED"
+  | "CANCELLED";
   createdAt: string;
   itemName: string | null;
   issue: string | null;
@@ -90,14 +92,14 @@ type ClinicAppointment = {
   startTime: string;
   endTime: string;
   status:
-    | "BOOKED"
-    | "CONFIRMED"
-    | "CHECKED_IN"
-    | "IN_PROGRESS"
-    | "COMPLETED"
-    | "CANCELLED"
-    | "NO_SHOW"
-    | "EXPIRED";
+  | "BOOKED"
+  | "CONFIRMED"
+  | "CHECKED_IN"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "NO_SHOW"
+  | "EXPIRED";
   queuePosition: number | null;
   peopleAhead: number | null;
   estimatedWaitingMinutes: number | null;
@@ -408,8 +410,8 @@ export default function CustomerDashboardComp() {
     selectedCategory === "ALL"
       ? allBookings
       : allBookings.filter(
-          (booking) => booking.session.business.category === selectedCategory,
-        );
+        (booking) => booking.session.business.category === selectedCategory,
+      );
 
   // Filter repair jobs based on selected category
   const filteredRepairJobs =
@@ -531,70 +533,81 @@ export default function CustomerDashboardComp() {
   };
 
   const handleDeleteRecord = async (
-  type: "SALON" | "CLINIC" | "REPAIR",
-  id: string,
-) => {
-  if (deletingRecordId) return;
+    type: "SALON" | "CLINIC" | "REPAIR",
+    id: string,
+  ) => {
+    if (deletingRecordId) return;
 
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this completed service?",
-  );
-
-  if (!confirmed) return;
-
-  const endpoints = {
-    SALON: `/api/customer/queue?tokenId=${id}`,
-    CLINIC: `/api/customer/appointments?appointmentId=${id}`,
-    REPAIR: `/api/customer/repairs?repairJobId=${id}`,
-  };
-
-  try {
-    setDeletingRecordId(id);
-
-    const response = await fetch(endpoints[type], {
-      method: "DELETE",
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Unable to delete record.");
-    }
-
-    if (type === "SALON") {
-      setActiveTokens((previous) =>
-        previous.filter((item) => item.id !== id),
-      );
-      setPastTokens((previous) =>
-        previous.filter((item) => item.id !== id),
-      );
-    }
-
-    if (type === "CLINIC") {
-      setClinicAppointments((previous) =>
-        previous.filter((item) => item.id !== id),
-      );
-    }
-
-    if (type === "REPAIR") {
-      setRepairJobs((previous) =>
-        previous.filter((item) => item.id !== id),
-      );
-    }
-  } catch (error) {
-    window.alert(
-      error instanceof Error ? error.message : "Something went wrong.",
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this completed service?",
     );
-  } finally {
-    setDeletingRecordId(null);
-  }
-};
+
+    if (!confirmed) return;
+
+    const endpoints = {
+      SALON: `/api/customer/queue?tokenId=${id}`,
+      CLINIC: `/api/customer/appointments?appointmentId=${id}`,
+      REPAIR: `/api/customer/repairs?repairJobId=${id}`,
+    };
+
+    try {
+      setDeletingRecordId(id);
+
+      const response = await fetch(endpoints[type], {
+        method: "DELETE",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to delete record.");
+      }
+
+      if (type === "SALON") {
+        setActiveTokens((previous) =>
+          previous.filter((item) => item.id !== id),
+        );
+        setPastTokens((previous) =>
+          previous.filter((item) => item.id !== id),
+        );
+      }
+
+      if (type === "CLINIC") {
+        setClinicAppointments((previous) =>
+          previous.filter((item) => item.id !== id),
+        );
+      }
+
+      if (type === "REPAIR") {
+        setRepairJobs((previous) =>
+          previous.filter((item) => item.id !== id),
+        );
+      }
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
+    } finally {
+      setDeletingRecordId(null);
+    }
+  };
 
   return (
     <>
-      <section className="relative isolate min-h-screen mt-25 ">
-        <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-          <header className="relative overflow-hidden rounded-4xl border border-[#B11226]/10 bg-white/85 p-6 shadow-[0_20px_55px_rgba(84,46,16,0.08)] sm:p-9">
+      <motion.section
+        initial="hidden"
+        animate="show"
+        variants={staggerContainer}
+        className="relative isolate min-h-screen mt-25 "
+      >
+        <motion.div
+          variants={staggerContainer}
+          className="mx-auto max-w-7xl space-y-10"
+        >
+          <motion.header
+            variants={springItem as Variants}
+            className="relative overflow-hidden rounded-4xl border border-[#B11226]/10 bg-white/85 p-6 shadow-[0_20px_55px_rgba(84,46,16,0.08)] sm:p-9"
+          >
             <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full border-30 border-white/35" />
             <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
               <div>
@@ -609,7 +622,7 @@ export default function CustomerDashboardComp() {
                   </span>
                 </h1>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-black/55 sm:text-base">
-                  Your appointments, queue updates, and service details—all in
+                  Your appointments, queue updates, and service details - all in
                   one place.
                 </p>
               </div>
@@ -622,10 +635,10 @@ export default function CustomerDashboardComp() {
                 Log Out
               </button>
             </div>
-          </header>
+          </motion.header>
 
-          <div>
-            <div className="mb-5">
+          <motion.div variants={staggerContainer}>
+            <motion.div variants={springItem as Variants} className="mb-5">
               <p className="text-xs font-black uppercase tracking-[0.16em] text-[#B11226]">
                 Stay in the loop
               </p>
@@ -635,72 +648,75 @@ export default function CustomerDashboardComp() {
               <p className="mt-1 text-sm text-black/50">
                 Choose a category to find the booking you&apos;re looking for.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <motion.div
+              variants={staggerContainer}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            >
               {categories.map((category) => {
                 const Icon = category.icon;
                 const isSelected = selectedCategory === category.id;
                 const count =
                   category.id === "ALL"
                     ? allBookings.length +
-                      repairJobs.length +
-                      clinicAppointments.length
+                    repairJobs.length +
+                    clinicAppointments.length
                     : category.id === "REPAIR"
                       ? repairJobs.length
                       : category.id === "CLINIC"
                         ? clinicAppointments.length
                         : allBookings.filter(
-                            (booking) =>
-                              booking.session.business.category === category.id,
-                          ).length;
+                          (booking) =>
+                            booking.session.business.category === category.id,
+                        ).length;
 
                 return (
-                  <button
+                  <motion.button
                     key={category.id}
+                    variants={springItem as Variants}
                     onClick={() => setSelectedCategory(category.id)}
                     aria-pressed={isSelected}
-                    className={`group rounded-2xl border p-5 text-left shadow-[0_8px_24px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2 ${
-                      isSelected
-                        ? "border-[#B11226] bg-[#B11226] text-white shadow-[0_14px_30px_rgba(177,18,38,0.18)]"
-                        : "border-black/[0.07] bg-white/85 text-gray-900 hover:border-[#B11226]/30 hover:bg-white"
-                    }`}
+                    className={`group rounded-2xl border p-5 text-left shadow-[0_8px_24px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2 ${isSelected
+                      ? "border-[#B11226] bg-[#B11226] text-white shadow-[0_14px_30px_rgba(177,18,38,0.18)]"
+                      : "border-black/[0.07] bg-white/85 text-gray-900 hover:border-[#B11226]/30 hover:bg-white"
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                          isSelected
-                            ? "bg-white/15 text-white"
-                            : "bg-[#F5EBD0]/70 text-[#B11226]"
-                        }`}
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${isSelected
+                          ? "bg-white/15 text-white"
+                          : "bg-[#F5EBD0]/70 text-[#B11226]"
+                          }`}
                       >
                         <Icon size={20} />
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
-                          isSelected
-                            ? "bg-white/15 text-white"
-                            : "bg-[#F5EBD0]/70 text-[#8f0e1e]"
-                        }`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${isSelected
+                          ? "bg-white/15 text-white"
+                          : "bg-[#F5EBD0]/70 text-[#8f0e1e]"
+                          }`}
                       >
                         {count}
                       </span>
                     </div>
                     <h3 className="mt-4 font-bold">{category.label}</h3>
                     <p
-                      className={`mt-1 text-xs ${
-                        isSelected ? "text-white/75" : "text-gray-500"
-                      }`}
+                      className={`mt-1 text-xs ${isSelected ? "text-white/75" : "text-gray-500"
+                        }`}
                     >
                       {count === 1 ? "1 booking" : `${count} bookings`}
                     </p>
-                  </button>
+                  </motion.button>
                 );
               })}
-            </div>
+            </motion.div>
 
-            <div className="mt-10">
-              <div className="flex flex-wrap items-end justify-between gap-3">
+            <motion.div variants={staggerContainer} className="mt-10">
+              <motion.div
+                variants={springItem as Variants}
+                className="flex flex-wrap items-end justify-between gap-3"
+              >
                 <div>
                   <h2 className="text-xl font-black text-[#3d2824]">
                     {
@@ -715,7 +731,7 @@ export default function CustomerDashboardComp() {
                       : `${totalFilteredBookings} bookings`}
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               {clinicError && (
                 <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -724,14 +740,14 @@ export default function CustomerDashboardComp() {
               )}
 
               {bookingsLoading ||
-              (repairLoading &&
-                filteredBookings.length === 0 &&
-                (selectedCategory === "ALL" ||
-                  selectedCategory === "REPAIR")) ||
-              (clinicLoading &&
-                filteredClinicAppointments.length === 0 &&
-                (selectedCategory === "ALL" ||
-                  selectedCategory === "CLINIC")) ? (
+                (repairLoading &&
+                  filteredBookings.length === 0 &&
+                  (selectedCategory === "ALL" ||
+                    selectedCategory === "REPAIR")) ||
+                (clinicLoading &&
+                  filteredClinicAppointments.length === 0 &&
+                  (selectedCategory === "ALL" ||
+                    selectedCategory === "CLINIC")) ? (
                 <div
                   className="mt-5 grid gap-4 md:grid-cols-2"
                   aria-label="Loading bookings"
@@ -763,7 +779,10 @@ export default function CustomerDashboardComp() {
                   {repairError}
                 </div>
               ) : totalFilteredBookings === 0 ? (
-                <div className="mt-5 rounded-3xl border-2 border-dashed border-[#B11226]/20 bg-white/85 px-6 py-12 text-center shadow-sm">
+                <motion.div
+                  variants={springItem as Variants}
+                  className="mt-5 rounded-3xl border-2 border-dashed border-[#B11226]/20 bg-white/85 px-6 py-12 text-center shadow-sm"
+                >
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                     <CalendarCheck size={26} />
                   </span>
@@ -773,9 +792,15 @@ export default function CustomerDashboardComp() {
                   <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
                     You don&apos;t have any bookings in this category yet.
                   </p>
-                </div>
+                </motion.div>
               ) : (
-                <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <motion.div
+                  key={selectedCategory}
+                  initial="hidden"
+                  animate="show"
+                  variants={staggerContainer}
+                  className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2"
+                >
                   {repairError &&
                     (selectedCategory === "ALL" ||
                       selectedCategory === "REPAIR") && (
@@ -791,8 +816,9 @@ export default function CustomerDashboardComp() {
                       const booking = item.data;
 
                       return (
-                        <div
+                        <motion.div
                           key={booking.id}
+                          variants={springItem as Variants}
                           onClick={() => {
                             if (booking.session.business.category === "SALON") {
                               setSelectedBooking(booking);
@@ -822,11 +848,10 @@ export default function CustomerDashboardComp() {
                               ? `View queue details for ${booking.session.business.name}`
                               : undefined
                           }
-                          className={`group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${
-                            booking.session.business.category === "SALON"
-                              ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
-                              : ""
-                          }`}
+                          className={`group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)] ${booking.session.business.category === "SALON"
+                            ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                            : ""
+                            }`}
                         >
                           <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
 
@@ -834,7 +859,7 @@ export default function CustomerDashboardComp() {
                             <div className="flex min-w-0 items-center gap-3">
                               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226] shadow-inner shadow-black/10">
                                 {booking.session.business.category ===
-                                "SALON" ? (
+                                  "SALON" ? (
                                   <Scissors size={21} />
                                 ) : (
                                   <Stethoscope size={21} />
@@ -862,19 +887,19 @@ export default function CustomerDashboardComp() {
 
                               {(booking.status === "COMPLETED" ||
                                 booking.status === "CANCELLED") && (
-                                <button
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    handleDeleteRecord("SALON", booking.id);
-                                  }}
-                                  disabled={deletingRecordId === booking.id}
-                                  aria-label="Delete completed salon service"
-                                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
-                              )}
+                                  <button
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      handleDeleteRecord("SALON", booking.id);
+                                    }}
+                                    disabled={deletingRecordId === booking.id}
+                                    aria-label="Delete completed salon service"
+                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
                             </div>
                           </div>
                           <div className="mt-5 flex items-center justify-between rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
@@ -948,7 +973,7 @@ export default function CustomerDashboardComp() {
                               </span>
                             </div>
                           )}
-                        </div>
+                        </motion.div>
                       );
                     }
 
@@ -956,8 +981,9 @@ export default function CustomerDashboardComp() {
                       const appointment = item.data;
 
                       return (
-                        <div
+                        <motion.div
                           key={appointment.id}
+                          variants={springItem as Variants}
                           className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
                         >
                           <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
@@ -980,29 +1006,29 @@ export default function CustomerDashboardComp() {
                               </div>
                             </div>
 
-<div className="flex shrink-0 items-center gap-2">
-  <span
-    className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${clinicAppointmentStatusStyles[appointment.status]}`}
-  >
-    {appointment.status.replace("_", " ")}
-  </span>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span
+                                className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${clinicAppointmentStatusStyles[appointment.status]}`}
+                              >
+                                {appointment.status.replace("_", " ")}
+                              </span>
 
-  {(appointment.status === "COMPLETED" ||
-    appointment.status === "CANCELLED") && (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        handleDeleteRecord("CLINIC", appointment.id);
-      }}
-      disabled={deletingRecordId === appointment.id}
-      aria-label="Delete completed clinic appointment"
-      className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-    >
-      <Trash2 size={16} />
-    </button>
-  )}
-</div>
+                              {(appointment.status === "COMPLETED" ||
+                                appointment.status === "CANCELLED") && (
+                                  <button
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      handleDeleteRecord("CLINIC", appointment.id);
+                                    }}
+                                    disabled={deletingRecordId === appointment.id}
+                                    aria-label="Delete completed clinic appointment"
+                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                            </div>
                           </div>
 
                           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B11226]/5 bg-[#F5EBD0]/45 px-4 py-3.5">
@@ -1069,7 +1095,7 @@ export default function CustomerDashboardComp() {
                               />
                             </button>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     }
 
@@ -1077,8 +1103,9 @@ export default function CustomerDashboardComp() {
                     const currentProgress = getRepairProgress(job.status);
 
                     return (
-                      <div
+                      <motion.div
                         key={job.id}
+                        variants={springItem as Variants}
                         className="group relative overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_16px_38px_rgba(84,46,16,0.1)]"
                       >
                         <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
@@ -1103,27 +1130,26 @@ export default function CustomerDashboardComp() {
 
                           <div className="flex shrink-0 items-center gap-2">
                             <span
-                              className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                                repairCardStatusStyles[job.status]
-                              }`}
+                              className={`rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide ${repairCardStatusStyles[job.status]
+                                }`}
                             >
                               {job.status.replaceAll("_", " ")}
                             </span>
                             {(job.status === "COLLECTED" ||
                               job.status === "CANCELLED") && (
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  handleDeleteRecord("REPAIR", job.id);
-                                }}
-                                disabled={deletingRecordId === job.id}
-                                aria-label="Delete collected repair"
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    handleDeleteRecord("REPAIR", job.id);
+                                  }}
+                                  disabled={deletingRecordId === job.id}
+                                  aria-label="Delete collected repair"
+                                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              )}
                           </div>
                         </div>
 
@@ -1242,13 +1268,12 @@ export default function CustomerDashboardComp() {
                                       className="flex min-w-0 flex-col items-center gap-2 text-center"
                                     >
                                       <div
-                                        className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-extrabold shadow-sm ${
-                                          isCompleted
-                                            ? "border-[#B11226] bg-[#B11226] text-white"
-                                            : isCurrent
-                                              ? "border-[#B11226] bg-white text-[#B11226] ring-4 ring-[#B11226]/10"
-                                              : "border-gray-300 bg-white text-gray-400"
-                                        }`}
+                                        className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-extrabold shadow-sm ${isCompleted
+                                          ? "border-[#B11226] bg-[#B11226] text-white"
+                                          : isCurrent
+                                            ? "border-[#B11226] bg-white text-[#B11226] ring-4 ring-[#B11226]/10"
+                                            : "border-gray-300 bg-white text-gray-400"
+                                          }`}
                                       >
                                         {isCompleted ? "✓" : index + 1}
                                       </div>
@@ -1257,13 +1282,12 @@ export default function CustomerDashboardComp() {
                                         aria-current={
                                           isCurrent ? "step" : undefined
                                         }
-                                        className={`text-[9px] leading-3 sm:text-[10px] sm:leading-4 ${
-                                          isCurrent
-                                            ? "font-extrabold text-[#B11226]"
-                                            : isCompleted
-                                              ? "font-semibold text-gray-600"
-                                              : "text-gray-400"
-                                        }`}
+                                        className={`text-[9px] leading-3 sm:text-[10px] sm:leading-4 ${isCurrent
+                                          ? "font-extrabold text-[#B11226]"
+                                          : isCompleted
+                                            ? "font-semibold text-gray-600"
+                                            : "text-gray-400"
+                                          }`}
                                       >
                                         {step.label}
                                       </span>
@@ -1274,458 +1298,480 @@ export default function CustomerDashboardComp() {
                             </div>
                           </div>
                         )}
-                      </div>
+                      </motion.div>
                     );
                   })}
-                </div>
+                </motion.div>
               )}
-            </div>
-          </div>
-        </div>
-      </section>
+            </motion.div>
+          </motion.div>
+        </motion.div>
+      </motion.section>
 
       {/* Booking Details Modal */}
-      {selectedBooking &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            onClick={() => setSelectedBooking(null)}
-            className="fixed inset-0 z-9999 flex items-center justify-center bg-[#211614]/55 p-3 backdrop-blur-md sm:p-6"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="booking-dialog-title"
-              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-white/60 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0] p-5 shadow-[0_30px_90px_rgba(27,16,13,0.3)] sm:p-8"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[11px] font-black uppercase tracking-[0.17em] text-[#B11226]">
-                    Your appointment
-                  </p>
-
-                  <h2
-                    id="booking-dialog-title"
-                    className="mt-2 text-2xl font-black tracking-tight text-[#3d2824] sm:text-3xl"
-                  >
-                    {selectedBooking.session.business.name}
-                  </h2>
-
-                  <p className="mt-1 text-sm font-medium text-gray-600">
-                    {selectedBooking.service.name}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedBooking(null)}
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
-                  aria-label="Close modal"
+          <AnimatePresence>
+            {selectedBooking && (
+              <motion.div
+                key="booking-details-modal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setSelectedBooking(null)}
+                className="fixed inset-0 z-9999 flex items-center justify-center bg-[#211614]/55 p-3 backdrop-blur-md sm:p-6"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 26 }}
+                  onClick={(e) => e.stopPropagation()}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="booking-dialog-title"
+                  className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-white/60 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0] p-5 shadow-[0_30px_90px_rgba(27,16,13,0.3)] sm:p-8"
                 >
-                  <X
-                    size={18}
-                    className="transition-transform duration-300 group-hover:rotate-90"
-                  />
-                </button>
-              </div>
-
-              <div className="mt-6 rounded-2xl border border-black/5 bg-white/85 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226] text-lg font-black tabular-nums text-white shadow-[0_8px_18px_rgba(177,18,38,0.2)]">
-                      #{selectedBooking.tokenNumber}
-                    </span>
+                  <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">
-                        Queue token
+                      <p className="text-[11px] font-black uppercase tracking-[0.17em] text-[#B11226]">
+                        Your appointment
                       </p>
-                      <p className="mt-0.5 font-bold text-[#3d2824]">
+
+                      <h2
+                        id="booking-dialog-title"
+                        className="mt-2 text-2xl font-black tracking-tight text-[#3d2824] sm:text-3xl"
+                      >
+                        {selectedBooking.session.business.name}
+                      </h2>
+
+                      <p className="mt-1 text-sm font-medium text-gray-600">
                         {selectedBooking.service.name}
                       </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`inline-flex w-fit items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${
-                      statusStyles[selectedBooking.status]
-                    }`}
-                  >
-                    {selectedBooking.status.replace("_", " ")}
-                  </span>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <Clock3 size={14} className="text-[#B11226]" />
-                      Duration
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {selectedBooking.service.duration} minutes
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <CalendarDays size={14} className="text-[#B11226]" />
-                      Booking date
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {new Date(
-                        selectedBooking.session.date,
-                      ).toLocaleDateString("en-IN")}
-                    </p>
-                  </div>
-                  <div className="col-span-2 rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <MapPin size={14} className="text-[#B11226]" />
-                      Location
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {[
-                        selectedBooking.session.business.locations[0]?.area,
-                        selectedBooking.session.business.locations[0]?.city,
-                      ]
-                        .filter(Boolean)
-                        .join(", ") ||
-                        selectedBooking.session.business.locations[0]
-                          ?.addressLine ||
-                        "Location not provided"}
-                    </p>
-                  </div>
-                </div>
-
-                {selectedBooking.status === "WAITING" && (
-                  <div className="mt-5 rounded-2xl border border-[#d9c596]/65 bg-linear-to-br from-[#fffaf0] to-[#F5EBD0]/60 p-4 sm:p-5">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#B11226] shadow-sm">
-                        <Timer size={19} />
-                      </span>
-                      <div>
-                        <h3 className="font-black text-[#3d2824]">
-                          Your place in line
-                        </h3>
-                        <p className="mt-0.5 text-xs text-black/50">
-                          Queue position{" "}
-                          <span className="font-bold text-[#8f0e1e]">
-                            #{selectedBooking.queuePosition}
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {cancelError && (
-                      <p
-                        role="alert"
-                        className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
-                      >
-                        {cancelError}
-                      </p>
-                    )}
-
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-white/80 bg-white/75 p-3.5">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                          <Users size={14} className="text-[#B11226]" />
-                          People ahead
-                        </p>
-                        <p className="mt-2 text-2xl font-black tabular-nums text-[#3d2824]">
-                          {selectedBooking.peopleAhead ?? 0}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/80 bg-white/75 p-3.5">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                          <Clock3 size={14} className="text-[#B11226]" />
-                          Est. wait
-                        </p>
-                        <p className="mt-2 text-2xl font-black tabular-nums text-[#B11226]">
-                          {selectedBooking.estimatedWaitMinutes ?? 0}
-                          <span className="ml-1 text-sm font-bold">min</span>
-                        </p>
-                      </div>
                     </div>
 
                     <button
                       type="button"
-                      onClick={handleCancelBooking}
-                      disabled={cancelling}
-                      className="mt-4 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => setSelectedBooking(null)}
+                      className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                      aria-label="Close modal"
                     >
-                      {cancelling ? "Cancelling booking..." : "Cancel booking"}
+                      <X
+                        size={18}
+                        className="transition-transform duration-300 group-hover:rotate-90"
+                      />
                     </button>
                   </div>
-                )}
 
-                {selectedBooking.status === "IN_PROGRESS" && (
-                  <div
-                    role="status"
-                    className="mt-5 rounded-2xl border border-sky-200 bg-sky-50 p-5"
-                  >
-                    <p className="font-bold text-sky-900">
-                      Your service is in progress
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-sky-800">
-                      The business is currently serving you.
-                    </p>
-                  </div>
-                )}
+                  <div className="mt-6 rounded-2xl border border-black/5 bg-white/85 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226] text-lg font-black tabular-nums text-white shadow-[0_8px_18px_rgba(177,18,38,0.2)]">
+                          #{selectedBooking.tokenNumber}
+                        </span>
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">
+                            Queue token
+                          </p>
+                          <p className="mt-0.5 font-bold text-[#3d2824]">
+                            {selectedBooking.service.name}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex w-fit items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${statusStyles[selectedBooking.status]
+                          }`}
+                      >
+                        {selectedBooking.status.replace("_", " ")}
+                      </span>
+                    </div>
 
-                {selectedBooking.status === "COMPLETED" && (
-                  <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-                    <h3 className="font-bold text-emerald-900">
-                      Service Completed Successfully!
-                    </h3>
-                    <p className="mt-1 text-sm leading-6 text-emerald-800">
-                      Your booking has been completed. Thank you for choosing
-                      this business.
-                    </p>
-                  </div>
-                )}
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <Clock3 size={14} className="text-[#B11226]" />
+                          Duration
+                        </p>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {selectedBooking.service.duration} minutes
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <CalendarDays size={14} className="text-[#B11226]" />
+                          Booking date
+                        </p>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {new Date(
+                            selectedBooking.session.date,
+                          ).toLocaleDateString("en-IN")}
+                        </p>
+                      </div>
+                      <div className="col-span-2 rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <MapPin size={14} className="text-[#B11226]" />
+                          Location
+                        </p>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {[
+                            selectedBooking.session.business.locations[0]?.area,
+                            selectedBooking.session.business.locations[0]?.city,
+                          ]
+                            .filter(Boolean)
+                            .join(", ") ||
+                            selectedBooking.session.business.locations[0]
+                              ?.addressLine ||
+                            "Location not provided"}
+                        </p>
+                      </div>
+                    </div>
 
-                {selectedBooking.status === "CANCELLED" && (
-                  <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-5">
-                    <h3 className="font-bold text-rose-900">
-                      Booking cancelled
-                    </h3>
-                    <p className="mt-1 text-sm leading-6 text-rose-800">
-                      This booking has been cancelled.
-                    </p>
-                  </div>
-                )}
+                    {selectedBooking.status === "WAITING" && (
+                      <div className="mt-5 rounded-2xl border border-[#d9c596]/65 bg-linear-to-br from-[#fffaf0] to-[#F5EBD0]/60 p-4 sm:p-5">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#B11226] shadow-sm">
+                            <Timer size={19} />
+                          </span>
+                          <div>
+                            <h3 className="font-black text-[#3d2824]">
+                              Your place in line
+                            </h3>
+                            <p className="mt-0.5 text-xs text-black/50">
+                              Queue position{" "}
+                              <span className="font-bold text-[#8f0e1e]">
+                                #{selectedBooking.queuePosition}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
 
-                {selectedBooking.status === "SKIPPED" && (
-                  <div className="mt-5 rounded-2xl border border-stone-200 bg-stone-100 p-5">
-                    <h3 className="font-bold text-stone-800">Token skipped</h3>
-                    <p className="mt-1 text-sm leading-6 text-stone-600">
-                      Your token was skipped by the business.
-                    </p>
+                        {cancelError && (
+                          <p
+                            role="alert"
+                            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                          >
+                            {cancelError}
+                          </p>
+                        )}
+
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                          <div className="rounded-xl border border-white/80 bg-white/75 p-3.5">
+                            <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                              <Users size={14} className="text-[#B11226]" />
+                              People ahead
+                            </p>
+                            <p className="mt-2 text-2xl font-black tabular-nums text-[#3d2824]">
+                              {selectedBooking.peopleAhead ?? 0}
+                            </p>
+                          </div>
+                          <div className="rounded-xl border border-white/80 bg-white/75 p-3.5">
+                            <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                              <Clock3 size={14} className="text-[#B11226]" />
+                              Est. wait
+                            </p>
+                            <p className="mt-2 text-2xl font-black tabular-nums text-[#B11226]">
+                              {selectedBooking.estimatedWaitMinutes ?? 0}
+                              <span className="ml-1 text-sm font-bold">min</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleCancelBooking}
+                          disabled={cancelling}
+                          className="mt-4 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {cancelling ? "Cancelling booking..." : "Cancel booking"}
+                        </button>
+                      </div>
+                    )}
+
+                    {selectedBooking.status === "IN_PROGRESS" && (
+                      <div
+                        role="status"
+                        className="mt-5 rounded-2xl border border-sky-200 bg-sky-50 p-5"
+                      >
+                        <p className="font-bold text-sky-900">
+                          Your service is in progress
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-sky-800">
+                          The business is currently serving you.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedBooking.status === "COMPLETED" && (
+                      <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                        <h3 className="font-bold text-emerald-900">
+                          Service Completed Successfully!
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-emerald-800">
+                          Your booking has been completed. Thank you for choosing
+                          this business.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedBooking.status === "CANCELLED" && (
+                      <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-5">
+                        <h3 className="font-bold text-rose-900">
+                          Booking cancelled
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-rose-800">
+                          This booking has been cancelled.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedBooking.status === "SKIPPED" && (
+                      <div className="mt-5 rounded-2xl border border-stone-200 bg-stone-100 p-5">
+                        <h3 className="font-bold text-stone-800">Token skipped</h3>
+                        <p className="mt-1 text-sm leading-6 text-stone-600">
+                          Your token was skipped by the business.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
-          </div>,
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body,
         )}
 
       {/* Clinic Appointment Details Modal */}
-      {selectedClinicAppointment &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            onClick={() => setSelectedClinicAppointment(null)}
-            className="fixed inset-0 z-9999 flex items-center justify-center bg-[#211614]/55 p-3 backdrop-blur-md sm:p-6"
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="clinic-dialog-title"
-              onClick={(event) => event.stopPropagation()}
-              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-white/60 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0] p-5 shadow-[0_30px_90px_rgba(27,16,13,0.3)] sm:p-8"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-black uppercase tracking-[0.17em] text-[#B11226]">
-                    Clinic appointment
-                  </p>
-                  <h2
-                    id="clinic-dialog-title"
-                    className="mt-2 text-2xl font-black tracking-tight text-[#3d2824] sm:text-3xl"
-                  >
-                    {selectedClinicAppointment.business.name}
-                  </h2>
-                  <p className="mt-1 text-sm font-medium text-gray-600">
-                    {selectedClinicAppointment.service.name}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setClinicCancelError("");
-                    setSelectedClinicAppointment(null);
-                  }}
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
-                  aria-label="Close appointment details"
+          <AnimatePresence>
+            {selectedClinicAppointment && (
+              <motion.div
+                key="clinic-appointment-modal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setSelectedClinicAppointment(null)}
+                className="fixed inset-0 z-9999 flex items-center justify-center bg-[#211614]/55 p-3 backdrop-blur-md sm:p-6"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 26 }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="clinic-dialog-title"
+                  onClick={(event) => event.stopPropagation()}
+                  className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-white/60 bg-linear-to-br from-[#fffdf8] to-[#F5EBD0] p-5 shadow-[0_30px_90px_rgba(27,16,13,0.3)] sm:p-8"
                 >
-                  <X
-                    size={18}
-                    className="transition-transform duration-300 group-hover:rotate-90"
-                  />
-                </button>
-              </div>
-
-              <div className="mt-6 rounded-2xl border border-black/5 bg-white/85 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226] text-white shadow-[0_8px_18px_rgba(177,18,38,0.2)]">
-                      <Stethoscope size={22} />
-                    </span>
+                  <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">
-                        Appointment for
+                      <p className="text-[11px] font-black uppercase tracking-[0.17em] text-[#B11226]">
+                        Clinic appointment
                       </p>
-                      <p className="mt-0.5 truncate font-bold text-[#3d2824]">
-                        {selectedClinicAppointment.doctor.name}
-                      </p>
-                      <p className="truncate text-sm text-gray-500">
-                        {selectedClinicAppointment.doctor.specialization}
+                      <h2
+                        id="clinic-dialog-title"
+                        className="mt-2 text-2xl font-black tracking-tight text-[#3d2824] sm:text-3xl"
+                      >
+                        {selectedClinicAppointment.business.name}
+                      </h2>
+                      <p className="mt-1 text-sm font-medium text-gray-600">
+                        {selectedClinicAppointment.service.name}
                       </p>
                     </div>
-                  </div>
-                  <span
-                    className={`inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${
-                      clinicAppointmentStatusStyles[
-                        selectedClinicAppointment.status
-                      ]
-                    }`}
-                  >
-                    {selectedClinicAppointment.status.replace("_", " ")}
-                  </span>
-                </div>
 
-                {["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
-                  selectedClinicAppointment.status,
-                ) && (
-                  <div className="mt-5 rounded-2xl border border-[#B11226]/15 bg-[#B11226]/4 p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-extrabold text-[#3d2824]">
-                        Your Clinic Queue
-                      </p>
-                      <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B11226]">
-                        Queue #{selectedClinicAppointment.queuePosition ?? "—"}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClinicCancelError("");
+                        setSelectedClinicAppointment(null);
+                      }}
+                      className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/6 bg-white/80 text-gray-600 shadow-sm transition hover:border-[#B11226]/20 hover:bg-[#B11226] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B11226] focus-visible:ring-offset-2"
+                      aria-label="Close appointment details"
+                    >
+                      <X
+                        size={18}
+                        className="transition-transform duration-300 group-hover:rotate-90"
+                      />
+                    </button>
+                  </div>
+
+                  <div className="mt-6 rounded-2xl border border-black/5 bg-white/85 p-5 shadow-[0_10px_30px_rgba(84,46,16,0.05)] sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226] text-white shadow-[0_8px_18px_rgba(177,18,38,0.2)]">
+                          <Stethoscope size={22} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">
+                            Appointment for
+                          </p>
+                          <p className="mt-0.5 truncate font-bold text-[#3d2824]">
+                            {selectedClinicAppointment.doctor.name}
+                          </p>
+                          <p className="truncate text-sm text-gray-500">
+                            {selectedClinicAppointment.doctor.specialization}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${clinicAppointmentStatusStyles[
+                          selectedClinicAppointment.status
+                        ]
+                          }`}
+                      >
+                        {selectedClinicAppointment.status.replace("_", " ")}
                       </span>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-white p-3">
-                        <p className="text-xs font-semibold text-black/45">
-                          People ahead
+                    {["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
+                      selectedClinicAppointment.status,
+                    ) && (
+                        <div className="mt-5 rounded-2xl border border-[#B11226]/15 bg-[#B11226]/4 p-4 sm:p-5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-extrabold text-[#3d2824]">
+                              Your Clinic Queue
+                            </p>
+                            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B11226]">
+                              Queue #{selectedClinicAppointment.queuePosition ?? "—"}
+                            </span>
+                          </div>
+
+                          <div className="mt-4 grid grid-cols-2 gap-3">
+                            <div className="rounded-xl bg-white p-3">
+                              <p className="text-xs font-semibold text-black/45">
+                                People ahead
+                              </p>
+                              <p className="mt-1 text-2xl font-black text-[#3d2824]">
+                                {selectedClinicAppointment.peopleAhead ?? "—"}
+                              </p>
+                            </div>
+
+                            <div className="rounded-xl bg-white p-3">
+                              <p className="text-xs font-semibold text-black/45">
+                                Estimated waiting
+                              </p>
+                              <p className="mt-1 text-2xl font-black text-[#3d2824]">
+                                {selectedClinicAppointment.estimatedWaitingMinutes ??
+                                  "—"}
+                                <span className="ml-1 text-xs font-bold">min</span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <p className="mt-3 text-xs leading-5 text-black/50">
+                            Waiting time is an estimate based on appointments
+                            scheduled before yours.
+                          </p>
+                        </div>
+                      )}
+
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <CalendarDays size={14} className="text-[#B11226]" />
+                          Appointment date
                         </p>
-                        <p className="mt-1 text-2xl font-black text-[#3d2824]">
-                          {selectedClinicAppointment.peopleAhead ?? "—"}
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {new Date(
+                            selectedClinicAppointment.appointmentDate,
+                          ).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
                         </p>
                       </div>
 
-                      <div className="rounded-xl bg-white p-3">
-                        <p className="text-xs font-semibold text-black/45">
-                          Estimated waiting
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <Clock3 size={14} className="text-[#B11226]" />
+                          Appointment time
                         </p>
-                        <p className="mt-1 text-2xl font-black text-[#3d2824]">
-                          {selectedClinicAppointment.estimatedWaitingMinutes ??
-                            "—"}
-                          <span className="ml-1 text-xs font-bold">min</span>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {selectedClinicAppointment.startTime} -{" "}
+                          {selectedClinicAppointment.endTime}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <Timer size={14} className="text-[#B11226]" />
+                          Duration
+                        </p>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          {selectedClinicAppointment.service.duration} minutes
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <span className="font-black text-[#B11226]">₹</span>
+                          Service price
+                        </p>
+                        <p className="mt-1.5 font-bold text-[#3d2824]">
+                          ₹{selectedClinicAppointment.service.price}
+                        </p>
+                      </div>
+
+                      <div className="col-span-2 rounded-xl bg-[#F5EBD0]/45 p-3.5">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
+                          <MapPin size={14} className="text-[#B11226]" />
+                          Clinic location
+                        </p>
+                        <p className="mt-1.5 font-bold leading-6 text-[#3d2824]">
+                          {selectedClinicAppointment.business.locations[0]
+                            ? [
+                              selectedClinicAppointment.business.locations[0]
+                                .addressLine,
+                              selectedClinicAppointment.business.locations[0]
+                                .area,
+                              selectedClinicAppointment.business.locations[0]
+                                .city,
+                            ]
+                              .filter(Boolean)
+                              .join(", ")
+                            : "Address not available"}
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-3 text-xs leading-5 text-black/50">
-                      Waiting time is an estimate based on appointments
-                      scheduled before yours.
-                    </p>
+                    {clinicCancelError && (
+                      <p
+                        role="alert"
+                        className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                      >
+                        {clinicCancelError}
+                      </p>
+                    )}
+
+                    {["BOOKED", "CONFIRMED"].includes(
+                      selectedClinicAppointment.status,
+                    ) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCancelClinicAppointment(
+                              selectedClinicAppointment.id,
+                            )
+                          }
+                          disabled={
+                            cancellingAppointmentId === selectedClinicAppointment.id
+                          }
+                          className="mt-5 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {cancellingAppointmentId === selectedClinicAppointment.id
+                            ? "Cancelling appointment..."
+                            : "Cancel appointment"}
+                        </button>
+                      )}
                   </div>
-                )}
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <CalendarDays size={14} className="text-[#B11226]" />
-                      Appointment date
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {new Date(
-                        selectedClinicAppointment.appointmentDate,
-                      ).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <Clock3 size={14} className="text-[#B11226]" />
-                      Appointment time
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {selectedClinicAppointment.startTime} -{" "}
-                      {selectedClinicAppointment.endTime}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <Timer size={14} className="text-[#B11226]" />
-                      Duration
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      {selectedClinicAppointment.service.duration} minutes
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <span className="font-black text-[#B11226]">₹</span>
-                      Service price
-                    </p>
-                    <p className="mt-1.5 font-bold text-[#3d2824]">
-                      ₹{selectedClinicAppointment.service.price}
-                    </p>
-                  </div>
-
-                  <div className="col-span-2 rounded-xl bg-[#F5EBD0]/45 p-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-black/45">
-                      <MapPin size={14} className="text-[#B11226]" />
-                      Clinic location
-                    </p>
-                    <p className="mt-1.5 font-bold leading-6 text-[#3d2824]">
-                      {selectedClinicAppointment.business.locations[0]
-                        ? [
-                            selectedClinicAppointment.business.locations[0]
-                              .addressLine,
-                            selectedClinicAppointment.business.locations[0]
-                              .area,
-                            selectedClinicAppointment.business.locations[0]
-                              .city,
-                          ]
-                            .filter(Boolean)
-                            .join(", ")
-                        : "Address not available"}
-                    </p>
-                  </div>
-                </div>
-
-                {clinicCancelError && (
-                  <p
-                    role="alert"
-                    className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
-                  >
-                    {clinicCancelError}
-                  </p>
-                )}
-
-                {["BOOKED", "CONFIRMED"].includes(
-                  selectedClinicAppointment.status,
-                ) && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCancelClinicAppointment(
-                        selectedClinicAppointment.id,
-                      )
-                    }
-                    disabled={
-                      cancellingAppointmentId === selectedClinicAppointment.id
-                    }
-                    className="mt-5 w-full rounded-xl border border-rose-200 bg-white/75 px-4 py-3 text-sm font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {cancellingAppointmentId === selectedClinicAppointment.id
-                      ? "Cancelling appointment..."
-                      : "Cancel appointment"}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>,
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body,
         )}
     </>

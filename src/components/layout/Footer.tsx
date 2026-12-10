@@ -3,7 +3,9 @@
 import { motion, type Variants } from "framer-motion";
 import { staggerContainer, springItem } from "../layout/animation";
 import { ArrowUpRight, Mail, MapPin, Clock3 } from "lucide-react";
-import { FaGithub } from "react-icons/fa";
+import { FaGithub, FaLinkedinIn } from "react-icons/fa";
+import { FaXTwitter } from "react-icons/fa6";
+
 
 import Link from "next/link";
 
@@ -23,7 +25,7 @@ const footerLinks = {
   ],
   company: [
     { label: "About Suvidha", href: "/#about" },
-    { label: "Contact", href: "mailto:hello@suvidha.in" },
+    { label: "Contact", href: "mailto:shuhelahmed3789@gmail.com" },
   ],
 };
 
@@ -79,6 +81,25 @@ export default function Footer() {
                 className="flex size-10 items-center justify-center rounded-full border border-black/10 text-black/60 transition-all duration-200 hover:border-[#B11226] hover:bg-[#B11226] hover:text-white"
               >
                 <FaGithub size={17} />
+              </a>
+              <a
+                href="https://x.com/Shuhel5"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Twitter"
+                className="flex size-10 items-center justify-center rounded-full border border-black/10 text-black/60 transition-all duration-200 hover:border-[#B11226] hover:bg-[#B11226] hover:text-white"
+              >
+                <FaXTwitter size={17} />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/shuhel-ahmed-ba47332a5/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn"
+                className="flex size-10 items-center justify-center rounded-full border border-black/10 text-black/60 transition-all duration-200 hover:border-[#B11226] hover:bg-[#B11226] hover:text-white"
+              >
+                <FaLinkedinIn size={17} />
+
               </a>
             </div>
           </motion.div>

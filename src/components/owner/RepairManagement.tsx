@@ -17,6 +17,8 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
+import { motion, type Variants } from "framer-motion";
+import { staggerContainer, springItem } from "@/components/layout/animation";
 
 type RepairStatus =
   | "RECEIVED"
@@ -46,10 +48,12 @@ type RepairJob = {
 
 type RepairManagementProps = {
   businessId: string;
+  businessName: string;
 };
 
 export default function RepairManagement({
   businessId,
+  businessName,
 }: RepairManagementProps) {
   const [jobs, setJobs] = useState<RepairJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -161,7 +165,7 @@ export default function RepairManagement({
 
   if (loading) {
     return (
-      <div className="mt-8 flex min-h-64 flex-col items-center justify-center rounded-3xl border border-black/5 bg-white shadow-[0_12px_35px_rgba(80,45,20,0.06)]">
+      <div className="mt-25 flex min-h-64 flex-col items-center justify-center rounded-3xl border border-black/5 bg-white shadow-[0_12px_35px_rgba(80,45,20,0.06)]">
         <RefreshCw className="h-7 w-7 animate-spin text-[#B11226]" />
         <p className="mt-4 text-sm font-semibold text-black/55">
           Loading repair jobs...
@@ -213,8 +217,9 @@ export default function RepairManagement({
   };
 
   const renderJob = (job: RepairJob) => (
-    <article
+    <motion.article
       key={job.id}
+      variants={springItem as Variants}
       className="group relative overflow-hidden rounded-2xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_18px_40px_rgba(80,45,20,0.1)]"
     >
       <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
@@ -333,7 +338,7 @@ export default function RepairManagement({
           </button>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 
   const renderJobSection = (
@@ -346,7 +351,10 @@ export default function RepairManagement({
     const Icon = icon;
 
     return (
-      <section className="rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] sm:p-6">
+      <motion.section
+        variants={springItem as Variants}
+        className="rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] sm:p-6"
+      >
         <div className="mb-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-[#F5EBD0] p-2.5 text-[#B11226] shadow-inner shadow-black/10">
@@ -369,100 +377,145 @@ export default function RepairManagement({
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <motion.div
+            variants={staggerContainer}
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          >
             {sectionJobs.map(renderJob)}
-          </div>
+          </motion.div>
         )}
-      </section>
+      </motion.section>
     );
   };
 
   return (
-    <div className="mt-7 space-y-7">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        {summary.map(({ label, count, note, icon: Icon, iconClass }) => (
-          <article
-            key={label}
-            className="rounded-2xl border border-black/5 bg-white p-4 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition-all duration-200 ease-in-out hover:scale-103 sm:p-5"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold text-black/50">{label}</p>
-                <p className="mt-2 text-3xl font-black tracking-tight text-gray-900">
-                  {count}
-                </p>
-              </div>
-              <span className={`rounded-xl p-2.5 ${iconClass}`}>
-                <Icon size={19} />
-              </span>
-            </div>
-            <p className="mt-3 hidden text-xs text-black/40 sm:block">{note}</p>
-          </article>
-        ))}
-      </section>
-
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black/5 bg-white/70 p-4 sm:flex-row sm:items-center sm:px-5">
-        <div>
-          <h2 className="font-bold text-gray-900">Today&apos;s repair board</h2>
-          <p className="mt-1 text-sm text-black/50">
-            Repair jobs update automatically every few seconds.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={async () => {
-            setRefreshing(true);
-            try {
-              await fetchRepairJobs();
-            } finally {
-              setRefreshing(false);
-            }
-          }}
-          disabled={refreshing}
-          aria-busy={refreshing}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-white px-4 py-2 text-sm font-semibold text-[#B11226] transition hover:-translate-y-0.5 hover:border-[#B11226]/50 hover:bg-[#F5EBD0]/40 disabled:cursor-wait disabled:opacity-70"
+    <motion.main
+      className="mt-25 min-h-screen"
+      initial="hidden"
+      animate="show"
+      variants={staggerContainer}
+    >
+      <motion.div
+        className="mx-auto max-w-7xl"
+        variants={staggerContainer}
+      >
+        <motion.header
+          variants={springItem as Variants}
+          className="rounded-3xl border border-black/5 bg-white/50 p-5 shadow-[0_20px_60px_rgba(80,45,20,0.07)] backdrop-blur-sm sm:p-8"
         >
-          <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#B11226]/15 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B11226]">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#B11226]" />
+            Repair operations
+          </div>
 
-      {renderJobSection(
-        "Received",
-        "Repair jobs awaiting diagnosis",
-        receivedJobs,
-        ClipboardList,
-        "No repair jobs waiting for diagnosis.",
-      )}
-      {renderJobSection(
-        "Diagnosing",
-        "Items currently being assessed",
-        diagnosingJobs,
-        Search,
-        "No items are being diagnosed.",
-      )}
-      {renderJobSection(
-        "In repair",
-        "Repairs currently underway",
-        inRepairJobs,
-        Hammer,
-        "No repairs are currently underway.",
-      )}
-      {renderJobSection(
-        "Ready for pickup",
-        "Completed repairs awaiting collection",
-        readyForPickupJobs,
-        PackageCheck,
-        "No repairs are ready for pickup.",
-      )}
-      {renderJobSection(
-        "Completed & past",
-        "Collected or cancelled repair jobs",
-        pastJobs,
-        BadgeCheck,
-        "No past repair jobs.",
-      )}
-    </div>
+          <h1 className="text-4xl font-black tracking-tight text-[#B11226] sm:text-5xl">
+            Repair <span className="text-gray-900">Management</span>
+          </h1>
+
+          <p className="font-custom mt-4 max-w-2xl text-base font-semibold leading-7 text-black/50 sm:text-lg">
+            Manage repair jobs at{" "}
+            <span className="text-[#B11226]">{businessName}</span>. Track
+            customer repairs and update their progress.
+          </p>
+        </motion.header>
+
+        <motion.div
+          variants={staggerContainer}
+          className="mt-7 space-y-7"
+        >
+          <motion.section
+            variants={staggerContainer}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+          >
+            {summary.map(({ label, count, note, icon: Icon, iconClass }) => (
+              <motion.article
+                key={label}
+                variants={springItem as Variants}
+                className="rounded-2xl border border-black/5 bg-white p-4 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition-all duration-200 ease-in-out hover:scale-103 sm:p-5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-black/50">{label}</p>
+                    <p className="mt-2 text-3xl font-black tracking-tight text-gray-900">
+                      {count}
+                    </p>
+                  </div>
+                  <span className={`rounded-xl p-2.5 ${iconClass}`}>
+                    <Icon size={19} />
+                  </span>
+                </div>
+                <p className="mt-3 hidden text-xs text-black/40 sm:block">{note}</p>
+              </motion.article>
+            ))}
+          </motion.section>
+
+          <motion.div
+            variants={springItem as Variants}
+            className="flex flex-col justify-between gap-4 rounded-2xl border border-black/5 bg-white/70 p-4 sm:flex-row sm:items-center sm:px-5"
+          >
+            <div>
+              <h2 className="font-bold text-gray-900">Today&apos;s repair board</h2>
+              <p className="mt-1 text-sm text-black/50">
+                Repair jobs update automatically every few seconds.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setRefreshing(true);
+                try {
+                  await fetchRepairJobs();
+                } finally {
+                  setRefreshing(false);
+                }
+              }}
+              disabled={refreshing}
+              aria-busy={refreshing}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-white px-4 py-2 text-sm font-semibold text-[#B11226] transition hover:-translate-y-0.5 hover:border-[#B11226]/50 hover:bg-[#F5EBD0]/40 disabled:cursor-wait disabled:opacity-70"
+            >
+              <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          </motion.div>
+
+          {renderJobSection(
+            "Received",
+            "Repair jobs awaiting diagnosis",
+            receivedJobs,
+            ClipboardList,
+            "No repair jobs waiting for diagnosis.",
+          )}
+          {renderJobSection(
+            "Diagnosing",
+            "Items currently being assessed",
+            diagnosingJobs,
+            Search,
+            "No items are being diagnosed.",
+          )}
+          {renderJobSection(
+            "In repair",
+            "Repairs currently underway",
+            inRepairJobs,
+            Hammer,
+            "No repairs are currently underway.",
+          )}
+          {renderJobSection(
+            "Ready for pickup",
+            "Completed repairs awaiting collection",
+            readyForPickupJobs,
+            PackageCheck,
+            "No repairs are ready for pickup.",
+          )}
+          {renderJobSection(
+            "Completed & past",
+            "Collected or cancelled repair jobs",
+            pastJobs,
+            BadgeCheck,
+            "No past repair jobs.",
+          )}
+        </motion.div>
+      </motion.div>
+    </motion.main>
   );
 }

@@ -56,8 +56,7 @@ export default function HeroSection() {
 
         <motion.h1 variants={springItem as Variants} className="hero-text text-6xl text-nowrap">
           Skip the wait.
-          <span className="mt-2 block font-custom text-3xl font-semibold tracking-tight text-[#514A3D] sm:text-4xl md:text-5xl lg:text-6xl">
-            Find services near you.
+          <span className="mt-2 block font-custom text-3xl font-semibold tracking-tight text-[#514A3D] [text-shadow:2px_2px_4px_rgba(0,0,0,0.18)] sm:text-4xl md:text-5xl lg:text-6xl">            Find services near you.
           </span>
         </motion.h1>
 
@@ -80,7 +79,7 @@ export default function HeroSection() {
             onClick={handleExploreServices}
             type="button"
             disabled={status === "loading"}
-            className="group btn text-lg p-3 text-white bg-[#B11226] hover:bg-[#921020] gap-2 disabled:opacity-50 "
+            className="group btn text-lg py-3.5 px-5 text-white bg-[#B11226] hover:bg-[#921020] gap-2 disabled:opacity-50 "
           >
             Explore services
             <MoveRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
@@ -92,7 +91,7 @@ export default function HeroSection() {
             onClick={handleBusinessClick}
             type="button"
             disabled={status === "loading"}
-            className="btn text-lg p-3 hover:bg-[#EDE0BE] disabled:opacity-50"
+            className="btn text-lg py-3.5 px-5 hover:bg-[#EDE0BE] disabled:opacity-50"
           >
             {status === "loading" ? "Loading..." : buttonText}
           </motion.button>

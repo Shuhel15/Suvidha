@@ -19,6 +19,9 @@ import {
   Save,
   Trash,
 } from "lucide-react";
+import { motion, type Variants } from "framer-motion";
+import { staggerContainer, springItem } from "../layout/animation";
+
 
 type AppointmentStatus =
   | "BOOKED"
@@ -80,6 +83,7 @@ type DoctorLeave = {
 
 type ClinicManagementProps = {
   businessId: string;
+  businessName: string;
 };
 
 const statusStyles: Record<AppointmentStatus, string> = {
@@ -104,6 +108,7 @@ type Tab = (typeof tabs)[number];
 
 export default function ClinicManagement({
   businessId,
+  businessName,
 }: ClinicManagementProps) {
   const [activeTab, setActiveTab] = useState<Tab>("Appointments");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -705,8 +710,9 @@ export default function ClinicManagement({
   ];
 
   const renderAppointment = (appointment: Appointment) => (
-    <article
+    <motion.article
       key={appointment.id}
+      variants={springItem as Variants}
       className="group relative overflow-hidden rounded-2xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_18px_40px_rgba(80,45,20,0.1)]"
     >
       <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#B11226] via-[#D49A3A] to-[#B11226]/20" />
@@ -802,7 +808,7 @@ export default function ClinicManagement({
           </button>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 
   const renderSection = (
@@ -811,7 +817,10 @@ export default function ClinicManagement({
     sectionAppointments: Appointment[],
     emptyMessage: string,
   ) => (
-    <section className="rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] sm:p-6">
+    <motion.section
+      variants={springItem as Variants}
+      className="rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_35px_rgba(80,45,20,0.05)] sm:p-6"
+    >
       <div className="mb-5 flex items-center justify-between gap-4">
         <div>
           <h3 className="font-bold text-gray-900">{title}</h3>
@@ -828,16 +837,19 @@ export default function ClinicManagement({
           <p className="text-sm font-semibold text-gray-700">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <motion.div
+          variants={staggerContainer}
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
           {sectionAppointments.map(renderAppointment)}
-        </div>
+        </motion.div>
       )}
-    </section>
+    </motion.section>
   );
 
   if (loading) {
     return (
-      <div className="mt-8 flex min-h-64 flex-col items-center justify-center rounded-3xl border border-black/5 bg-white shadow-[0_12px_35px_rgba(80,45,20,0.06)]">
+      <div className="mt-25 flex min-h-64 flex-col items-center justify-center rounded-3xl border border-black/5 bg-white shadow-[0_12px_35px_rgba(80,45,20,0.06)]">
         <RefreshCw className="h-7 w-7 animate-spin text-[#B11226]" />
         <p className="mt-4 text-sm font-semibold text-black/55">
           Loading clinic appointments...
@@ -846,9 +858,42 @@ export default function ClinicManagement({
     );
   }
 
-  return (
-    <div className="mt-7 space-y-7">
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-black/5 bg-white p-1.5 shadow-sm sm:grid-cols-4 sm:gap-2 sm:p-2">
+return (
+  <motion.main
+    className="mt-25 min-h-screen "
+    initial="hidden"
+    animate="show"
+    variants={staggerContainer}
+  >
+    <motion.div
+      className="mx-auto max-w-7xl"
+      variants={staggerContainer}
+    >
+      <motion.header
+        variants={springItem as Variants}
+        className="rounded-3xl border border-black/5 bg-white/50 p-5 shadow-[0_20px_60px_rgba(80,45,20,0.07)] backdrop-blur-sm sm:p-8"
+      >
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#B11226]/15 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B11226] shadow-inner shadow-black/10">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#B11226]" />
+          Clinic operations
+        </div>
+
+        <h1 className="text-4xl font-black tracking-tight text-[#B11226] [text-shadow:0_2px_4px_rgba(177,18,38,0.08),0_6px_18px_rgba(177,18,38,0.1)] sm:text-5xl">
+          Clinic <span className="text-gray-900">management</span>
+        </h1>
+
+        <p className="mt-4 max-w-2xl font-custom text-base font-semibold leading-7 text-black/50 sm:text-lg">
+          Manage doctors, appointments and availability at{" "}
+          <span className="text-[#B11226]">{businessName}</span>.
+        </p>
+      </motion.header>
+
+      <motion.div variants={staggerContainer} className="mt-6 space-y-6">
+
+      <motion.div
+        variants={springItem as Variants}
+        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-black/5 bg-white p-1.5 shadow-sm sm:grid-cols-4 sm:gap-2 sm:p-2"
+      >
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -878,15 +923,25 @@ export default function ClinicManagement({
             {tab}
           </button>
         ))}
-      </div>
+      </motion.div>
 
       {/* Doctor appointments and status update */}
       {activeTab === "Appointments" && (
-        <>
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <motion.div
+          key="appointments"
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+          className="space-y-6"
+        >
+          <motion.section
+            variants={staggerContainer}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+          >
             {summary.map(({ label, count, icon: Icon, iconClass }) => (
-              <article
+              <motion.article
                 key={label}
+                variants={springItem as Variants}
                 className="rounded-2xl border border-black/5 bg-white p-4 shadow-[0_12px_35px_rgba(80,45,20,0.05)] transition-all duration-200 hover:scale-103 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -903,11 +958,14 @@ export default function ClinicManagement({
                     <Icon size={19} />
                   </span>
                 </div>
-              </article>
+              </motion.article>
             ))}
-          </section>
+          </motion.section>
 
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black/5 bg-white/70 p-4 sm:flex-row sm:items-center sm:px-5">
+          <motion.div
+            variants={springItem as Variants}
+            className="flex flex-col justify-between gap-4 rounded-2xl border border-black/5 bg-white/70 p-4 sm:flex-row sm:items-center sm:p-5"
+          >
             <div>
               <h2 className="font-bold text-gray-900">
                 Clinic appointment board
@@ -915,6 +973,9 @@ export default function ClinicManagement({
               <p className="mt-1 text-sm text-black/50">
                 Appointments update automatically every few seconds.
               </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="w-full sm:w-64">
                 <label className="mb-1.5 block text-sm font-semibold text-gray-700">
                   Filter by doctor
@@ -936,28 +997,28 @@ export default function ClinicManagement({
                   ))}
                 </select>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={async () => {
-                setRefreshing(true);
-                try {
-                  await fetchAppointments();
-                } finally {
-                  setRefreshing(false);
-                }
-              }}
-              disabled={refreshing}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-white px-4 py-2 text-sm font-semibold text-[#B11226] transition hover:-translate-y-0.5 hover:bg-[#F5EBD0]/40 disabled:cursor-wait disabled:opacity-70"
-            >
-              <RefreshCw
-                size={16}
-                className={refreshing ? "animate-spin" : ""}
-              />
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  setRefreshing(true);
+                  try {
+                    await fetchAppointments();
+                  } finally {
+                    setRefreshing(false);
+                  }
+                }}
+                disabled={refreshing}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#B11226]/20 bg-white px-4 py-2 text-sm font-semibold text-[#B11226] transition hover:-translate-y-0.5 hover:bg-[#F5EBD0]/40 disabled:cursor-wait disabled:opacity-70"
+              >
+                <RefreshCw
+                  size={16}
+                  className={refreshing ? "animate-spin" : ""}
+                />
+                {refreshing ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
+          </motion.div>
 
           {renderSection(
             "Active appointments",
@@ -979,13 +1040,22 @@ export default function ClinicManagement({
             filteredPastAppointments,
             "No past appointments.",
           )}
-        </>
+        </motion.div>
       )}
 
       {/* Doctors List and Edit */}
       {activeTab === "Doctors" && (
-        <section className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-sm">
-          <div className="flex flex-col gap-5 border-b border-stone-100 bg-linear-to-br from-[#fffaf2] via-white to-white px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <motion.section
+          key="doctors"
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+          className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-sm"
+        >
+          <motion.div
+            variants={springItem as Variants}
+            className="flex flex-col gap-5 border-b border-stone-100 bg-linear-to-br from-[#fffaf2] via-white to-white px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7"
+          >
             <div className="flex items-start gap-4">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#B11226]/8 text-[#B11226]">
                 <Stethoscope size={22} />
@@ -1026,11 +1096,14 @@ export default function ClinicManagement({
               />
               Add doctor
             </button>
-          </div>
+          </motion.div>
 
           <div className="p-5 sm:p-7">
             {showDoctorForm && (
-              <form
+              <motion.form
+                initial="hidden"
+                animate="show"
+                variants={springItem as Variants}
                 onSubmit={
                   editingDoctorId ? handleUpdateDoctor : handleCreateDoctor
                 }
@@ -1170,7 +1243,7 @@ export default function ClinicManagement({
                         : "Save doctor"}
                   </button>
                 </div>
-              </form>
+              </motion.form>
             )}
             {doctorsLoading ? (
               <div
@@ -1196,7 +1269,10 @@ export default function ClinicManagement({
                 ))}
               </div>
             ) : doctors.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 px-5 py-12 text-center sm:py-14">
+              <motion.div
+                variants={springItem as Variants}
+                className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 px-5 py-12 text-center sm:py-14"
+              >
                 <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                   <Users size={24} />
                 </span>
@@ -1215,12 +1291,16 @@ export default function ClinicManagement({
                   <Plus size={17} />
                   Add your first doctor
                 </button>
-              </div>
+              </motion.div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <motion.div
+                variants={staggerContainer}
+                className="grid gap-4 md:grid-cols-2"
+              >
                 {doctors.map((doctor) => (
-                  <article
+                  <motion.article
                     key={doctor.id}
+                    variants={springItem as Variants}
                     className="group rounded-2xl border border-stone-200/80 bg-white p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#B11226]/20 hover:shadow-[0_12px_32px_-20px_rgba(177,18,38,0.28)]"
                   >
                     <div className="flex items-start gap-3">
@@ -1354,18 +1434,27 @@ export default function ClinicManagement({
                         ? "Deactivate Doctor"
                         : "Activate Doctor"}
                     </button>
-                  </article>
+                  </motion.article>
                 ))}
-              </div>
+              </motion.div>
             )}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Doctor availability */}
       {activeTab === "Availability" && (
-        <section className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
-          <div className="border-b border-stone-200/80 bg-linear-to-r from-[#fffaf5] via-white to-[#F5EBD0]/45 px-5 py-6 sm:px-7">
+        <motion.section
+          key="availability"
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+          className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm"
+        >
+          <motion.div
+            variants={springItem as Variants}
+            className="border-b border-stone-200/80 bg-linear-to-r from-[#fffaf5] via-white to-[#F5EBD0]/45 px-5 py-6 sm:px-7"
+          >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
@@ -1388,10 +1477,13 @@ export default function ClinicManagement({
                 Weekly schedule
               </span>
             </div>
-          </div>
+          </motion.div>
 
           <div className="space-y-8 p-5 sm:p-7">
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(280px,420px)] sm:items-end">
+            <motion.div
+              variants={springItem as Variants}
+              className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(280px,420px)] sm:items-end"
+            >
               <div>
                 <label
                   htmlFor="availability-doctor"
@@ -1429,10 +1521,15 @@ export default function ClinicManagement({
                     </option>
                   ))}
               </select>
-            </div>
+            </motion.div>
 
             {selectedDoctorId ? (
-              <div className="border-t border-stone-100 pt-7">
+              <motion.div
+                initial="hidden"
+                animate="show"
+                variants={staggerContainer}
+                className="border-t border-stone-100 pt-7"
+              >
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-gray-900">
@@ -1480,8 +1577,9 @@ export default function ClinicManagement({
                       const dayId = day.toLowerCase();
 
                       return (
-                        <div
+                        <motion.div
                           key={day}
+                          variants={springItem as Variants}
                           className={`grid gap-4 rounded-2xl border p-4 transition sm:grid-cols-[minmax(140px,0.8fr)_minmax(130px,0.7fr)_minmax(240px,1.5fr)] sm:items-center sm:px-5 ${
                             schedule.isAvailable
                               ? "border-stone-200 bg-white"
@@ -1605,7 +1703,7 @@ export default function ClinicManagement({
                               />
                             </label>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>
@@ -1622,9 +1720,12 @@ export default function ClinicManagement({
                     {savingAvailability ? "Saving..." : "Save availability"}
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/70 px-5 py-8 text-center">
+              <motion.div
+                variants={springItem as Variants}
+                className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/70 px-5 py-8 text-center"
+              >
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                   <Stethoscope size={21} />
                 </span>
@@ -1634,16 +1735,25 @@ export default function ClinicManagement({
                 <p className="mt-1 text-sm text-gray-500">
                   Their weekly schedule will appear here.
                 </p>
-              </div>
+              </motion.div>
             )}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Doctor leave management section */}
       {activeTab === "Doctor Leaves" && (
-        <section className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
-          <div className="border-b border-stone-200/80 bg-linear-to-r from-[#fffaf5] via-white to-[#F5EBD0]/45 px-5 py-6 sm:px-7">
+        <motion.section
+          key="doctor-leaves"
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+          className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm"
+        >
+          <motion.div
+            variants={springItem as Variants}
+            className="border-b border-stone-200/80 bg-linear-to-r from-[#fffaf5] via-white to-[#F5EBD0]/45 px-5 py-6 sm:px-7"
+          >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
@@ -1666,10 +1776,13 @@ export default function ClinicManagement({
                 Date-specific
               </span>
             </div>
-          </div>
+          </motion.div>
 
           <div className="space-y-8 p-5 sm:p-7">
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(280px,420px)] sm:items-end">
+            <motion.div
+              variants={springItem as Variants}
+              className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(280px,420px)] sm:items-end"
+            >
               <div>
                 <label
                   htmlFor="leave-doctor"
@@ -1699,11 +1812,19 @@ export default function ClinicManagement({
                     </option>
                   ))}
               </select>
-            </div>
+            </motion.div>
 
             {selectedLeaveDoctorId ? (
-              <div className="grid gap-6 border-t border-stone-100 pt-7 xl:grid-cols-[minmax(280px,0.85fr)_minmax(0,1.15fr)]">
-                <div className="h-fit rounded-2xl border border-stone-200 bg-[#fffaf5] p-5 sm:p-6">
+              <motion.div
+                initial="hidden"
+                animate="show"
+                variants={staggerContainer}
+                className="grid gap-6 border-t border-stone-100 pt-7 xl:grid-cols-[minmax(280px,0.85fr)_minmax(0,1.15fr)]"
+              >
+                <motion.div
+                  variants={springItem as Variants}
+                  className="h-fit rounded-2xl border border-stone-200 bg-[#fffaf5] p-5 sm:p-6"
+                >
                   <div className="mb-5 flex items-start gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#B11226] shadow-sm">
                       <Plus size={19} />
@@ -1767,7 +1888,7 @@ export default function ClinicManagement({
                       {savingLeave ? "Adding leave..." : "Add leave date"}
                     </button>
                   </div>
-                </div>
+                </motion.div>
 
                 <div>
                   <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -1820,14 +1941,18 @@ export default function ClinicManagement({
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <motion.div
+                      variants={staggerContainer}
+                      className="space-y-3"
+                    >
                       {doctorLeaves
                         .filter(
                           (leave) => leave.doctor.id === selectedLeaveDoctorId,
                         )
                         .map((leave) => (
-                          <div
+                          <motion.div
                             key={leave.id}
+                            variants={springItem as Variants}
                             className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-[#B11226]/20 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
                           >
                             <div className="flex min-w-0 items-center gap-4">
@@ -1870,14 +1995,17 @@ export default function ClinicManagement({
                                   : "Delete"}
                               </button>
                             </div>
-                          </div>
+                          </motion.div>
                         ))}
-                    </div>
+                    </motion.div>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/70 px-5 py-8 text-center">
+              <motion.div
+                variants={springItem as Variants}
+                className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/70 px-5 py-8 text-center"
+              >
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#F5EBD0] text-[#B11226]">
                   <CalendarDays size={21} />
                 </span>
@@ -1887,11 +2015,13 @@ export default function ClinicManagement({
                 <p className="mt-1 text-sm text-gray-500">
                   Their scheduled unavailable dates will appear here.
                 </p>
-              </div>
+              </motion.div>
             )}
           </div>
-        </section>
+        </motion.section>
       )}
-    </div>
+      </motion.div>
+    </motion.div>
+  </motion.main>
   );
 }
