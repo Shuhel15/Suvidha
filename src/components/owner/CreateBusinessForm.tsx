@@ -266,11 +266,11 @@ export default function CreateBusinessForm() {
         hours: prev.hours.map((hour) =>
           hour.dayOfWeek !== 1
             ? {
-                ...hour,
-                openTime: monday.openTime,
-                closeTime: monday.closeTime,
-                isClosed: monday.isClosed,
-              }
+              ...hour,
+              openTime: monday.openTime,
+              closeTime: monday.closeTime,
+              isClosed: monday.isClosed,
+            }
             : hour,
         ),
       };
@@ -296,9 +296,9 @@ export default function CreateBusinessForm() {
             ...formData.location,
             ...(locationCoordinates
               ? {
-                  latitude: locationCoordinates.latitude,
-                  longitude: locationCoordinates.longitude,
-                }
+                latitude: locationCoordinates.latitude,
+                longitude: locationCoordinates.longitude,
+              }
               : {}),
           },
         }),
@@ -712,6 +712,7 @@ export default function CreateBusinessForm() {
                   className={fieldClass}
                 />
               </div>
+              <p className="text-xs text-black/50 text-center mt-5">Location accuracy may vary</p>
             </div>
           </motion.section>
         </div>
@@ -767,11 +768,10 @@ export default function CreateBusinessForm() {
             {formData.hours.map((hour) => (
               <div
                 key={hour.dayOfWeek}
-                className={`grid gap-4 rounded-2xl border p-4 transition sm:grid-cols-[minmax(7rem,0.8fr)_1fr_1fr_auto] sm:items-end ${
-                  hour.isClosed
-                    ? "border-[#d9cdb5] bg-[#eadfbe]/25"
-                    : "border-[#d9cdb5] bg-white/60 hover:border-[#B11226]/25 hover:shadow-sm"
-                }`}
+                className={`grid gap-4 rounded-2xl border p-4 transition sm:grid-cols-[minmax(7rem,0.8fr)_1fr_1fr_auto] sm:items-end ${hour.isClosed
+                  ? "border-[#d9cdb5] bg-[#eadfbe]/25"
+                  : "border-[#d9cdb5] bg-white/60 hover:border-[#B11226]/25 hover:shadow-sm"
+                  }`}
               >
                 <div className="flex items-center gap-3 sm:self-center">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B11226]/10 text-xs font-black text-[#B11226]">
